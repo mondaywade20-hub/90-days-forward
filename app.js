@@ -1,0 +1,759 @@
+import {today, offset, monday, distance, inRange, dateObject, id, newPlan, blankDay, totalReceived,
+  expected, weekResults, stages, toggleTask, toCSV, starterPlan, phases, validPlan, maxMoney} from './model.js';
+import {icon} from './icons.js';
+
+const $ = selector => document.querySelector(selector);
+const header = $('#header'), main = $('#app'), dialog = $('#dialog');
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateLabel = (key, opts = {month:'short',day:'numeric'}) =>
+  dateObject(key).toLocaleDateString('en-US',{timeZone:'UTC', ...opts});
+const longDate = key => dateLabel(key,{weekday:'long', month:'long',day:'numeric'});
+const fullDate = key => dateLabel(key,{month:'short',day:'numeric',year:'numeric'});
+const amount = n => n.toLocaleString('en-US');
+const money = n => 'UGX ' + amount(n);
+const button = (action, label, css = 'primary', value = '', title = '') =>
+  `<button type="button" class="${css}" data-act="${action}" data-value="${esc(value)}"${title ? ` title="${esc(title)}" aria-label="${esc(title)}"` : ''}>${label}</button>`;
+const iconBtn = (action, glyph, label, value = '', css = '') =>
+  button(action,icon(glyph,18),'icon-button '+css,value,label);
+const heading = (glyph, text, right = '') =>
+  `<div class="card-head"><h2>${icon(glyph,23)}${text}</h2>${right}</div>`;
+const dateField = (name, label, value, extra = 'required', max = '2199-12-31') =>
+  `<label>${label}<input name="${name}" type="date" min="1900-01-01" max="${max}" value="${value}" ${extra}></label>`;
+const input = (name,label,value='',placeholder='',size=140,extra='') =>
+  `<label>${label}<input type="text" name="${name}" value="${esc(value)}" maxlength="${size}" placeholder="${esc(placeholder)}" ${extra}></label>`;
+const numeric = (name,label,value,required = false,extra='') =>
+  `<label>${label}<input type="number" name="${name}" step="1" inputmode="numeric" value="${value || ''}" placeholder="0" min="${required ? 1 : 0}" max="${maxMoney}" ${required ? 'required' : ''} ${extra}></label>`;
+const option = (value, label, selected) => `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`;
+const meter = (n,t,label) => `<progress value="${t ? Math.min(n,t) : 0}" max="${t || 1}" aria-label="${label}"></progress>`;
+const tabs = {
+  today:['sun','Today','Today'], plan:['flag','90-Day Plan','Plan'], money:['wallet','Money','Money'],
+  review:['review','Weekly Review','Review']
+};
+const hosted = document.body.hasAttribute('data-google');
+const key = hosted ? '90-days-forward.guest.v1' : 'forward.guest.v1';
+let cloud, signingIn = false;
+let now = today(), day = now, planWeek = monday(now), reviewWeek = monday(now);
+let plan, account, version, shared, offline, saving = 0, saveChain = Promise.resolve(), timer, installPrompt;
+let page = route(), guestVersion, refreshing = false, editing = false, onSubmit, showPast = false;
+const starterOff = () => plan.starter || plan.goals.some(g=>g.title) || localStorage.getItem('forward.skip.'+(account||'guest'));
+const planEnd = () => offset(plan.start,89);
+const activeWeek = () => monday(inRange(now,plan.start,planEnd()) ? now : plan.start);
+function route() {
+  const hash = location.hash.slice(1);
+  return Object.hasOwn(tabs, hash) ? hash : 'today';
+}
+function toast(text, error = false) {
+  if (dialog.open && error) {
+    let alert = dialog.querySelector('.dialog-error');
+    if (!alert) {
+      alert = document.createElement('p');
+      alert.className = 'dialog-error';
+      alert.setAttribute('role','alert');
+      (dialog.querySelector('.form-actions') || dialog.querySelector('form')).before(alert);
+    }
+    alert.textContent = text;
+    alert.scrollIntoView({block:'nearest'});
+    return;
+  }
+  const el = $('#toast');
+  clearTimeout(timer);
+  el.textContent = text;
+  el.className = 'visible' + (error ? ' error' : '');
+  timer = setTimeout(()=>el.className='',error ? 6200 : 2700);
+}
+function readGuest() {
+  const saved = localStorage.getItem(key);
+  if (!saved) {
+    const blank = newPlan();
+    localStorage.setItem(key,JSON.stringify(blank));
+    return blank;
+  }
+  const value = JSON.parse(saved);
+  if (!validPlan(value)) throw new Error('The local plan could not be read. Its data has been preserved.');
+  return value;
+}
+function guest() {
+  plan = readGuest();
+  guestVersion = JSON.stringify(plan);
+  account = version = null;
+}
+async function request(path, method = 'GET', payload, checkVersion) {
+  if (hosted) {
+    if (!cloud) throw new Error('Google sign-in is unavailable. Reconnect and reload.');
+    if (path === 'logout') return cloud.logout();
+    if (method === 'PUT') return cloud.update(payload);
+    return cloud.read(checkVersion);
+  }
+  const headers = {'Content-Type':'application/json'};
+  if (checkVersion) headers['If-None-Match'] = '"' + checkVersion + '"';
+  const response = await fetch('/api/'+path,{
+    method, headers, body:JSON.stringify(payload), cache:'no-store', signal:AbortSignal.timeout(10000)
+  });
+  if ([304,204].includes(response.status)) return null;
+  const json = await response.json();
+  if (!response.ok) throw Object.assign(new Error(json.error),{status:response.status, shared:json.shared});
+  return json;
+}
+function useSession(data) {
+  ({account, version, plan, shared} = data);
+  offline = false;
+}
+function clearAccount() {
+  dialog.close();
+  dialog.innerHTML = '';
+  editing = false;
+  guest();
+  resetDates();
+  render();
+  toast('Session ended. Sign in again to open your account.',true);
+}
+async function refresh(force=false) {
+  const occupied = () => dialog.open || editing || document.hidden ||
+    main.contains(document.activeElement) && document.activeElement.matches('input, textarea');
+  if (refreshing || saving || signingIn || occupied()) return;
+  if (!account && !force) {
+    if (localStorage.getItem(key) !== guestVersion) {guest(); render();}
+    return;
+  }
+  const was = version;
+  refreshing = true;
+  try {
+    const data = await request('plan','GET',undefined,version);
+    if (version !== was || saving || signingIn || occupied()) return;
+    if (data) {
+      const oldStart = plan.start;
+      useSession(data);
+      if (oldStart !== plan.start) planWeek = activeWeek();
+      render();
+    } else if (offline) {offline=false; renderHeader();}
+  } catch (e) {
+    if (version !== was) return;
+    if (e.status === 401 && account) clearAccount();
+    else if (!e.status && account) { offline=true; renderHeader(); }
+  } finally {refreshing=false;}
+}
+
+// Serialize quick consecutive taps. Only apply a change after storage confirms it.
+function save(change, message, redraw = true) {
+  const owner = account;
+  saving++;
+  saveChain = saveChain.then(async () => {
+    try {
+      if (owner !== account) throw new Error('Your session changed. Retry your edit.');
+      const next = structuredClone(plan);
+      change(next);
+      if (!validPlan(next)) throw new Error('Please check the dates, amounts and text lengths.');
+      if (account) {
+        const result = await request('plan','PUT',{plan:next,version});
+        version = result.version;
+        offline = false;
+      } else {
+        if (localStorage.getItem(key) !== guestVersion) throw Object.assign(new Error('Local plan changed in another tab.'), {status:409});
+        const json = JSON.stringify(next);
+        localStorage.setItem(key,json);
+        guestVersion = json;
+      }
+      plan = next;
+      if (redraw) render();
+      else if (hosted) renderHeader();
+      if (message) toast(message);
+      return true;
+    } catch (e) {
+      if (e.status === 401) clearAccount();
+      else if (e.status === 409) {
+        if (account) {
+          try {
+            const data = await request('plan');
+            if (data.account !== owner) { clearAccount(); return false; }
+            useSession(data);
+          } catch { offline=true; }
+        } else guest();
+        const pendingReview = editing && page==='review' ? new FormData($('#review-form')) : null;
+        render();
+        if (pendingReview) for (const [name,val] of pendingReview) $('#review-form').elements[name].value=val;
+        toast('Changed on another device. Your edit wasn’t saved. Check the latest details and retry.',true);
+      } else {
+        if (!e.status && account && (e instanceof TypeError || e.name==='TimeoutError')) {
+          offline=true;
+          renderHeader();
+          toast('Save not confirmed. Reconnect and check your plan before retrying.',true);
+        } else toast(e.message || 'Could not save.',true);
+      }
+      return false;
+    } finally { saving--; }
+  });
+  return saveChain;
+}
+function resetDates() {
+  day = now = today();
+  planWeek = activeWeek();
+  reviewWeek = monday(now);
+  showPast=false;
+}
+function renderHeader() {
+  const status = account ? (offline ? 'Sync paused' : shared ? (hosted?'Synced':'Saved to server') : 'This device only') : 'This device only';
+  header.innerHTML = `<div class="wrap bar">
+    <a href="#today" class="brand"><img src="./mark.svg" alt="" width="37" height="37">90 Days Forward</a>
+    <nav aria-label="Main navigation">${Object.entries(tabs).map(([key,[glyph,label,short]])=>
+      `<a href="#${key}" ${key===page?'aria-current="page"':''}>${icon(glyph,19)}<span class="wide">${label}</span><span class="compact">${short}</span></a>`).join('')}</nav>
+    <div class="account">${button('settings',icon(account&&shared&&!offline?'cloud':'offline',17)+status,'status')}
+      ${button(account?'settings':'login',icon('user',17)+`<span>${account?esc(account):'Sign in'}</span>`,'outline sign','',account?'Account and exports':hosted?'Sign in with Google':'Sign in')}</div>
+  </div>`;
+}
+function render() {
+  renderHeader();
+  document.title = tabs[page][1]+' · 90 Days Forward';
+  main.className = 'wrap';
+  main.innerHTML = ({today:todayPage,plan:planPage,money:moneyPage,review:reviewPage})[page]() +
+    `<footer><span>${icon('clock',15)} Kampala time</span>${button('settings','Settings & exports','link')}</footer>`;
+  if (editing && page === 'today') $('#reflection').value = draftReflection;
+}
+let draftReflection = '';
+function hero() {
+  const n = distance(plan.start,day)+1;
+  const count = Math.max(0,Math.min(90,n));
+  const title = n < 1 ? 'Before day 1' : n > 90 ? '90 days complete' : `Day ${n} <span>of 90</span>`;
+  const caption = n < 1 ? 'Starts '+fullDate(plan.start) : n > 90 ? 'Ended '+fullDate(planEnd()) :
+    'Week '+(distance(monday(plan.start),monday(day))/7+1)+' of '+(distance(monday(plan.start),monday(planEnd()))/7+1);
+  return `<section class="hero">
+    <div class="date-row">${button('choose-day',longDate(day),'date-text','',fullDate(day)+' · Choose date')}
+      ${iconBtn('day','left','Previous day',-1)}${iconBtn('day','right','Next day',1)}
+      ${day!==now ? button('now','Today','return') : ''}</div>
+    <h1>${title}</h1>
+    <div class="timeline">${meter(count,90,'Plan day')}<span>${caption}</span></div>
+  </section>`;
+}
+function taskRow(task, withDate=false) {
+  const goal = plan.goals[task.goal];
+  const sub = [withDate ? dateLabel(task.date,{weekday:'short',month:'short',day:'numeric'}) : '',
+    goal?.title || ''].filter(Boolean).join(' · ');
+  return `<div class="task-row ${task.done?'done':''}">
+    ${button('toggle',task.done?icon('check',16):'','check',task.id,(task.done?'Reopen ':'Complete ')+task.text)}
+    ${button('edit-task',`<span>${esc(task.text)}</span>${sub?`<small>${esc(sub)}</small>`:''}`,'task-label',task.id)}
+    ${iconBtn('edit-task','more','Task options for '+task.text,task.id)}
+  </div>`;
+}
+function todayPage() {
+  const details = plan.days[day] || blankDay();
+  const tasks = plan.tasks.filter(t=>t.date === day);
+  const past = plan.tasks.filter(t=> !t.done && t.date < day).sort((a,b)=>b.date.localeCompare(a.date));
+  const due = plan.leads.filter(l => l.follow && l.follow <= day && l.stage !== 'Lost');
+  const received = totalReceived(plan);
+  return hero()+`<div class="grid today">
+    <div class="stack">
+      <section class="card priorities">${heading('target','Top 3 priorities')}
+        ${details.priorities.map((p,i)=>`<label class="priority">
+          <span class="num">${i+1}</span><input maxlength="160" data-priority="${i}" value="${esc(p)}" aria-label="Priority ${i+1}" placeholder="Add ${['first','second','third'][i]} priority…">
+          ${icon('edit',17)}</label>`).join('')}
+      </section>
+      <section class="card tasks">${heading('tasks',`Tasks <span class="badge">${tasks.filter(t=>t.done).length}/${tasks.length}</span>`,
+        button('add-task',icon('plus',18)+'Add task','primary small'))}
+        ${tasks.length ? tasks.map(t=>taskRow(t)).join('') :
+          `<div class="empty"><img src="./empty.svg" alt="" width="103" height="78">
+          <strong>No tasks yet</strong>${!starterOff() ? button('starter','Try the starter plan '+icon('arrow',16),'link') : '<p>Add a task to plan your day.</p>'}</div>`}
+        ${past.length ? `<div class="earlier">${button('past',`${past.length} unfinished from earlier ${icon('down',17)}`,'link')}
+          ${showPast?past.map(t=>taskRow(t,true)).join(''):''}</div>` : ''}
+      </section>
+      ${due.length ? `<section class="card">${heading('clock','Follow-ups due')}${due.map(l=>button('lead',esc(l.name)+' · '+fullDate(l.follow)+icon('right',18),'list-button',l.id)).join('')}</section>`:''}
+    </div>
+    <div class="stack">
+      <section class="card income">${heading('wallet','Income progress', iconBtn('money','upRight','Open Money'))}
+        <div class="amount"><strong>${money(received)}</strong><span>received</span></div>
+        ${meter(received,plan.target,'Income target')}
+        <div class="target-line">${plan.target?`<span>of ${money(plan.target)} target</span>${button('target', Math.round(received/plan.target*100)+'% '+icon('edit',14),'link')}`
+          : button('target','Set income target '+icon('arrow',16),'link')}</div>
+        ${button('payment',icon('plus',18)+'Log payment','soft full')}
+      </section>
+      <section class="card reflect">${heading('moon','Evening reflection')}
+        <form id="reflect-form"><textarea id="reflection" aria-label="Evening reflection" maxlength="1500" placeholder="What went well today? What could be better?">${esc(details.reflection)}</textarea>
+          <button class="outline small" type="submit">Save reflection</button>
+        </form>
+      </section>
+    </div>
+  </div>`;
+}
+
+function pageTitle(title,subtitle,buttons='') {
+  return `<div class="page-title"><div><h1>${title}</h1><p>${subtitle}</p></div><div class="actions">${buttons}</div></div>`;
+}
+function weekBar(start, action, limit = false) {
+  const first = start === monday(plan.start);
+  const last = start === monday(planEnd());
+  const end = offset(start,6);
+  return `<div class="week-bar">
+    ${limit&&first?'<span></span>':iconBtn(action,'left','Previous week',-1)}
+    <strong>${dateLabel(limit&&first?plan.start:start)} – ${fullDate(limit&&last?planEnd():end)}</strong>
+    ${limit&&last?'<span></span>':iconBtn(action,'right','Next week',1)}
+  </div>`;
+}
+function planPage() {
+  const list = plan.tasks.filter(t=>t.weekly && inRange(t.date,planWeek,offset(planWeek,6)) && inRange(t.date,plan.start,planEnd()))
+    .sort((a,b)=>a.date.localeCompare(b.date));
+  const index = distance(monday(plan.start),planWeek)/7+1;
+  const weekCount = distance(monday(plan.start), monday(planEnd()))/7+1;
+  return pageTitle('90-Day Plan',fullDate(plan.start)+' – '+fullDate(planEnd()),
+    button('start',icon('calendar',18)+'Set start date','outline')+(!plan.starter?button('starter','Starter plan','primary'):''))
+  +`<div class="stack">
+    ${!starterOff()?`<section class="invite"><div><h2>Start with a Blender plan</h2><p>From portfolio samples to repeat client work.</p></div>
+      <div class="actions">${button('skip','Skip','link')+button('starter','Preview plan '+icon('arrow',17),'soft')}</div></section>`:''}
+    <div class="goals">${plan.goals.map((goal,i)=>`<section class="card goal">
+      ${heading('target','Goal '+(i+1),iconBtn('goal','edit','Edit goal '+(i+1),i))}
+      ${goal.title?`<h3>${esc(goal.title)}</h3>
+        <p>${amount(goal.current)} of ${amount(goal.target)} ${esc(goal.unit)}</p>
+        ${meter(goal.current,goal.target,'Goal '+(i+1)+' progress')}
+        ${goal.steps.map((step,j)=>`<div class="step"><small>Days ${j*30+1}–${(j+1)*30}</small>${esc(step)||'Add a milestone'}</div>`).join('')}`:
+        `<p>Choose a measurable outcome and three 30-day milestones.</p>${button('goal',icon('plus',18)+'Set goal','soft',i)}`}
+    </section>`).join('')}</div>
+    <section class="card">
+      ${heading('tasks','Weekly actions',button('action',icon('plus',17)+'Add action','primary small'))}
+      <div class="week-line"><span>Week ${index} of ${weekCount}</span>${weekBar(planWeek,'plan-week',true)}</div>
+      ${list.length?list.map(t=>taskRow(t,true)).join(''):'<p class="quiet">Add a weekly action and it will appear in Tasks on the day you choose.</p>'}
+    </section>
+  </div>`;
+}
+function moneyPage() {
+  const received = totalReceived(plan);
+  return pageTitle('Money','Income for '+dateLabel(plan.start)+' – '+fullDate(planEnd()),
+    button('target',icon('target',18)+(plan.target?'Edit target':'Set target'),'outline')+
+    button('payment',icon('plus',18)+'Log payment'))
+  +`<div class="stack">
+    <section class="card summary">
+      <div><span>Received</span><strong>${money(received)}</strong>${meter(received,plan.target,'Income target')}</div>
+      <div><span>Expected</span><strong>${money(expected(plan))}</strong><small>Unpaid balance on active quotes</small></div>
+      <div><span>90-day target</span><strong>${plan.target?money(plan.target):'Not set'}</strong>
+        ${plan.target?`<small>${money(Math.max(plan.target-received,0))} left</small>`:button('target','Set income target '+icon('arrow',15),'link')}</div>
+    </section>
+    <div class="grid equal">
+      <section class="card">
+        ${heading('user','Client leads',button('lead',icon('plus',17)+'Add lead','soft small'))}
+        ${plan.leads.length ? [...plan.leads].sort((a,b)=>(a.follow||'z').localeCompare(b.follow||'z')).map(l=>
+          button('lead',`<span><b>${esc(l.name)}</b><small>${l.stage}${l.follow ? ' · Follow up '+fullDate(l.follow):''}</small></span><span>${l.quote ? money(l.quote):''}${icon('right',16)}</span>`,'list-button',l.id)).join('')
+          : '<p class="quiet">Keep client names, follow-up dates and quotes together here.</p>'}
+      </section>
+      <section class="card">
+        ${heading('wallet','Payments',button('export',icon('download',17)+'CSV','outline small','payments','Export payments CSV'))}
+        ${plan.payments.length?`<p class="helper">All payments · Only receipts in the 90 days count toward your target.</p>`+
+          [...plan.payments].reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>button('payment',
+            `<span><b>${esc(p.client)||'Payment'}</b><small>${fullDate(p.date)} ${esc(p.note)}</small></span><span>${money(p.amount)}${icon('right',16)}</span>`,'list-button',p.id)).join(''):
+          '<p class="quiet">Log money you’ve received. This tracker never sends or requests money.</p>'}
+      </section>
+    </div>
+  </div>`;
+}
+function reviewPage() {
+  const {completed,earned,reflections} = weekResults(plan,reviewWeek);
+  const review = plan.reviews[reviewWeek] || {};
+  return pageTitle('Weekly Review','Monday to Sunday · Kampala time',weekBar(reviewWeek,'review-week'))
+    +`<div class="grid equal">
+      <div class="stack">
+        <section class="card income">${heading('wallet','Money received')}<div class="amount"><strong>${money(earned)}</strong></div></section>
+        <section class="card">${heading('tasks','Completed tasks <span class="badge">'+completed.length+'</span>')}
+          ${completed.length ? completed.map(t=>`<div class="finished">${icon('check',18)}<span>${esc(t.text)}</span><small>${dateLabel(t.done)}</small></div>`).join('') :
+            '<p class="quiet">Completed tasks will appear here.</p>'}
+        </section>
+        ${reflections.length ? `<section class="card">${heading('moon','Evening reflections')}${reflections.map(([d,r])=>
+          `<div class="step"><small>${longDate(d)}</small>${esc(r.reflection)}</div>`).join('')}</section>`:''}
+      </div>
+      <form class="card fields" id="review-form">
+        ${heading('book','Weekly notes')}
+        <label>What slowed me down?<textarea name="blocker" placeholder="What got in the way this week?" maxlength="1500">${esc(review.blocker)}</textarea></label>
+        <label>One thing to change next week<textarea name="change" placeholder="Next week, I’ll…" maxlength="1500">${esc(review.change)}</textarea></label>
+        <button type="submit" class="primary">Save review</button>
+      </form>
+    </div>`;
+}
+
+function modal(title, content, submitText, callback, extra = '') {
+  onSubmit = callback;
+  dialog.innerHTML = `<div class="modal-head"><h2 id="modal-title">${title}</h2>${iconBtn('close','close','Close')}</div>
+    <form class="fields">${content}${submitText?`<div class="form-actions">${extra}<button type="submit" class="primary">${submitText}</button></div>`:''}</form>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+  dialog.querySelector('[autofocus]')?.focus();
+}
+function find(list, uid) { return list.find(item=>item.id===uid); }
+function upsert(list, item, existing) {
+  if (!existing) list.push(item);
+  else {
+    const old = find(list,item.id);
+    if (!old) throw new Error('Item no longer exists. Close and refresh.');
+    Object.assign(old,item);
+  }
+}
+function dropButton(type,uid) {
+  return uid ? button('drop',icon('drop',16)+(type==='tasks'?'Drop task':'Delete'),'danger',type+':'+uid) : '';
+}
+function taskDialog(uid, weekly=false) {
+  const task = find(plan.tasks,uid);
+  const first = planWeek < plan.start ? plan.start : planWeek;
+  const active = monday(now)===planWeek && inRange(now,plan.start,planEnd());
+  const date = weekly ? (active ? now : first) : day;
+  modal(task?'Edit task':weekly?'Add weekly action':'Add task',`
+    ${input('text','Task',task?.text,'What do you want to do?',240,'required autofocus enterkeyhint="done"')}
+    ${dateField('date',task?'Scheduled for · change to move': 'Scheduled for',task?.date || date)}
+    ${!task && !weekly ? `<details><summary>Repeat or link to a goal</summary><div class="fields">
+    <label>Repeat<select name="repeat">
+      <option value="once">Just once</option>
+      <option value="daily">Daily for 7 days</option>
+      <option value="weekly">Weekly for 4 weeks</option>
+    </select></label>` : ''}
+    <label>Goal<select name="goal">${option('','No linked goal',task?.goal)}${plan.goals.map((g,i)=>option(i,g.title || 'Goal '+(i+1),task?.goal)).join('')}</select></label>
+    <label class="tick"><input type="checkbox" name="weekly" ${task?.weekly||weekly?'checked':''}>Show in weekly actions</label>
+    ${!task && !weekly ? '</div></details>' : ''}
+    ${task && !task.done ? button('tomorrow','Move to tomorrow '+icon('arrow',16),'link',uid):''}`,
+    task?'Save changes':weekly?'Add action':'Add task', async d => {
+      const action = !!d.weekly;
+      if (weekly && !inRange(d.date,plan.start,planEnd())) throw new Error('Choose a date inside your 90-day plan.');
+      const item = {id:uid||id(),text:d.text,date:d.date,goal:d.goal===''?null:Number(d.goal),weekly:action,done:task?.done||''};
+      const repeats=d.repeat==='daily'?7:d.repeat==='weekly'?4:1;
+      const ok = await save(p=>{
+        upsert(p.tasks,item,task);
+        for (let i=1;i<repeats;i++) {
+          p.tasks.push({...item,id:id(),date:offset(item.date,i*(d.repeat==='daily'?1:7))});
+        }
+      },repeats>1 ? 'Scheduled '+repeats+' tasks' : task && task.date!==d.date?'Task moved to '+fullDate(d.date):task?'Task saved':'Added for '+fullDate(d.date));
+      if (ok && page==='plan' && action && inRange(d.date,plan.start,planEnd())) {planWeek=monday(d.date);render();}
+      return ok;
+    },dropButton('tasks',uid));
+}
+function goalDialog(i) {
+  const g = plan.goals[i];
+  modal('Goal '+(i+1),`${input('title','Goal',g.title,'e.g. Finish two portfolio samples',140,'required autofocus')}
+    <div class="pair">${numeric('current','Progress',g.current)}${numeric('target','Target',g.target,true)}</div>
+    ${input('unit','Unit',g.unit,'e.g. samples',35,'required')}
+    <h3>30-day milestones</h3>
+    ${g.steps.map((s,n)=>input('step'+n,`Days ${n*30+1}–${(n+1)*30}`,s,'What will you achieve?',220)).join('')}`,
+    'Save goal',d=>save(p=>{p.goals[i]={title:d.title,current:+d.current,target:+d.target,unit:d.unit,
+      steps:[d.step0,d.step1,d.step2]};},'Goal updated'));
+}
+function starterDialog() {
+  modal('Blender starter plan',`<p>Three editable goals and 17 scheduled actions. Nothing is marked complete and no money is added.</p>
+    ${phases.map((text,i)=>`<div class="phase"><small>Days ${i*30+1}–${(i+1)*30}</small>${text}</div>`).join('')}
+    ${plan.goals.some(g=>g.title)?'<label class="tick"><input type="checkbox" required>Replace my three goals and milestones. Keep existing tasks and payments.</label>':''}`,
+    'Use starter plan',()=>save(p=>{
+      if (p.starter) throw new Error('Starter plan already added.');
+      const sample = starterPlan(p.start);
+      p.goals=sample.goals; p.tasks.push(...sample.tasks); p.starter=true;
+    },'Starter plan added'),button('skip','Skip','link'));
+}
+function paymentDialog(uid) {
+  const payment = find(plan.payments,uid);
+  modal(uid?'Edit payment':'Log payment',`
+    ${numeric('amount','Amount received (UGX)',payment?.amount,true,'autofocus enterkeyhint="done"')}
+    ${plan.leads.length?`<label>Link to quote<select name="leadId">${option('','No linked quote',payment?.leadId)}
+      ${plan.leads.map(l=>option(l.id,l.name+' · '+money(l.quote),payment?.leadId)).join('')}</select></label>`:''}
+    ${input('client','Client (optional)',payment?.client,'Client name',100)}
+    <details ${payment?'open':''}><summary>Date and notes</summary><div class="fields">
+      ${dateField('date','Received on',payment?.date||today(),'required',today())}
+      ${input('note','Note (optional)',payment?.note,'Project or reference',300)}
+    </div></details>
+    <p class="helper">Only record money already received. No payment will be processed.</p>`,
+    uid?'Save changes':'Save payment',d=>{
+      const lead = find(plan.leads,d.leadId);
+      const item = {id:uid||id(),client:d.client||lead?.name||'',amount:+d.amount,date:d.date,note:d.note,leadId:d.leadId||''};
+      return save(p=>upsert(p.payments,item,payment),inRange(d.date,plan.start,planEnd())?'Payment saved':'Saved outside the 90-day target period');
+    },dropButton('payments',uid));
+}
+function leadDialog(uid) {
+  const l = find(plan.leads,uid);
+  modal(l?'Edit lead':'Add lead',`
+    ${input('name','Client name',l?.name,'Name or business',100,'required autofocus')}
+    <label>Stage<select name="stage">${stages.map(s=>option(s,s,l?.stage)).join('')}</select></label>
+    ${dateField('follow','Follow-up date (optional)',l?.follow||'','')}
+    ${numeric('quote','Quote (UGX)',l?.quote)}
+    ${input('notes','Notes (optional)',l?.notes,'Contact or next step',500)}
+    <p class="helper">A quote counts as expected until paid or marked lost. Link payments to this lead to reduce the balance.</p>`,
+    'Save lead',d=>save(p=>upsert(p.leads,{id:uid||id(),...d,quote:+d.quote},l),'Lead saved'),dropButton('leads',uid));
+}
+
+function settingsDialog() {
+  modal('Settings & exports',`
+    <div class="phase"><b>${account?'Signed in as '+esc(account):'This device only'}</b>
+      <p>${hosted?(account?'Use this Google account on your other devices to open the same plan.':'Sign in with Google to sync this plan across devices.'):account?(shared?'Use this same server address and account on each device.':'This server is local. Connect it to a private HTTPS address to sync with your phone.'):
+        'Your entries stay in this browser. Create an account to save them to the server.'}</p>
+    </div>
+    ${account?button('logout','Sign out','outline'):button('login',icon('user',17)+(hosted?'Sign in with Google':'Sign in or create account'))}
+    <h3>Export all dates</h3>
+    ${button('export',icon('download',17)+'Tasks CSV','outline','tasks')}
+    ${button('export',icon('download',17)+'Payments CSV','outline','payments')}
+    ${button('backup',icon('download',17)+'Download full plan','outline')}
+    ${hosted?button('import','Restore a plan backup','outline'):''}
+    <h3>Install app</h3>
+    ${installPrompt ? button('install','Install 90 Days Forward','soft') :
+      '<p>When available, use the browser menu to install this app or add it to your home screen.</p>'}
+    <p class="helper">Kampala time · Weeks start on Monday.</p>`);
+}
+function authDialog(register = false) {
+  if (hosted) {
+    const localEdits = JSON.stringify(plan) !== JSON.stringify(newPlan(plan.start)) || plan.start!==today();
+    modal('Sign in with Google',`
+      <p>Choose the same Google account on your phone and computer to keep your plan in sync.</p>
+      ${localEdits?'<label class="tick"><input type="checkbox" name="transfer" checked>Move this device’s plan to Google if this is a new account</label><small>An existing online plan always opens separately.</small>':''}
+      <p class="helper">Google handles sign-in. Your planner is saved privately in Firebase.</p>
+      <p class="form-error" role="alert"></p>`,
+      'Continue with Google', async d=>{
+        if (!cloud) throw new Error('Unable to open Google sign-in. Please reconnect and reload.');
+        if (editing) throw new Error('Save your notes before signing in.');
+        signingIn=true;
+        try {
+          const data=await cloud.login(d.transfer ? plan : undefined);
+          if (data.imported && localStorage.getItem(key)===guestVersion) localStorage.removeItem(key);
+          useSession(data);
+          resetDates();
+          render();
+          toast(data.imported?'Plan moved to your account':'Signed in with Google');
+          return true;
+        } finally {signingIn=false;}
+      });
+    return;
+  }
+  const hasEntries = guestVersion !== JSON.stringify(newPlan(now));
+  modal(register?'Create account':'Sign in',`
+    <p>${shared?'Use the same account on your phone and computer.':'Use the same server on both devices. A private HTTPS address is needed for phone access.'}</p>
+    <label>Username<input type="text" name="name" minlength="3" maxlength="40" autocomplete="username" pattern="[A-Za-z0-9_.\\-]{3,40}" required autofocus></label>
+    <label>Password<input type="password" name="password" minlength="12" maxlength="256" autocomplete="${register?'new':'current'}-password" required></label>
+    ${register?`<small>Use letters, numbers, dots, underscores or dashes in your username. Choose a password with at least 12 characters. There’s no email reset.</small>
+      ${hasEntries?'<label class="tick"><input type="checkbox" name="transfer" checked>Move this browser’s local plan into my new account</label>':''}`:
+      hasEntries?'<small>Your device-only plan stays separate and returns when you sign out.</small>':''}
+    <p class="form-error" role="alert"></p>
+    ${button(register?'login':'register',register?'Already registered? Sign in':'Create an account','link')}`,
+    register?'Create account':'Sign in',async d=>{
+      await saveChain;
+      try {
+        const data = await request(register?'register':'login','POST',{
+          name:d.name, password:d.password, plan:register && d.transfer ? plan : undefined
+        });
+        if (register && d.transfer && localStorage.getItem(key) === guestVersion) localStorage.removeItem(key);
+        useSession(data);
+        editing=false;
+        resetDates();
+        render();
+        toast('Signed in as '+account);
+        return true;
+      } catch (e) {
+        const error = e.status?e.message:'Cannot reach the account server. Your entries are still on this device.';
+        if ($('.form-error')) $('.form-error').textContent=error;
+        return false;
+      }
+    });
+}
+function exportFile(type) {
+  const url = URL.createObjectURL(new Blob([toCSV(plan,type)],{type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href=url;
+  link.download=`90-days-${type}-${now}.csv`;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function chooseDay(date) {
+  if (date<'1900-01-01'||date>'2199-12-31') return;
+  if (editing && page==='today' && !confirm('Leave your unsaved reflection?')) return;
+  day=date; showPast=false; editing=false; render();
+}
+function navigate() {
+  const next=route();
+  if (editing && !confirm('Leave your unsaved notes?')) {
+    history.replaceState(null,'','#'+page);
+    return;
+  }
+  editing=false;
+  dialog.close();
+  page=next;
+  if (page==='today') day=now;
+  if (page==='plan') planWeek=activeWeek();
+  if (page==='review') reviewWeek=monday(now);
+  render();
+  window.scrollTo(0,0);
+}
+async function handle(act,v) {
+  if (act==='close') dialog.close();
+  if (act==='day') chooseDay(offset(day,+v));
+  if (act==='now') chooseDay(now);
+  if (act==='choose-day') modal('Choose day',dateField('date','Date',day),'Open day',d=>{chooseDay(d.date);return true;});
+  if (act==='past') {showPast=!showPast;render();}
+  if (act==='money') location.hash='money';
+  if (act==='settings') settingsDialog();
+  if (act==='login' || act==='register') authDialog(act==='register');
+  if (act==='logout') {
+    await saveChain;
+    try {
+      await request('logout','POST',{});
+      dialog.close(); dialog.innerHTML=''; editing=false;
+      guest(); resetDates(); render(); toast('Signed out');
+    } catch {toast('Unable to sign out. Reconnect and try again.',true);}
+  }
+  if (act==='install' && installPrompt) {
+    dialog.close();
+    await installPrompt.prompt();
+    installPrompt=null;
+  }
+  if (act==='target') modal('Income target',numeric('target','90-day target (UGX)',plan.target,false,'autofocus')+
+    '<p class="helper">Leave blank to remove the target. Payments stay in your history.</p>','Save target',
+    d=>save(p=>p.target=+d.target,'Income target saved'));
+  if (act==='payment') paymentDialog(v);
+  if (act==='lead') leadDialog(v);
+  if (act==='export') exportFile(v);
+  if (act==='import' && hosted) {
+    modal('Restore a backup',`<p>Select a full plan JSON file downloaded from 90 Days Forward. This replaces the plan ${account?'for '+esc(account):'on this device'}.</p>
+      <label>Backup file<input type="file" accept=".json,application/json" name="file" required></label>
+      <label class="tick"><input type="checkbox" required>Replace the current plan with this backup</label>`,
+      'Restore plan',async ()=>{
+        const file=dialog.querySelector('[name=file]').files[0];
+        if(!file || file.size>2000000) throw new Error('Select a backup under 2 MB.');
+        let restored;
+        try {restored=JSON.parse(await file.text());} catch {}
+        if (!validPlan(restored)) throw new Error('This file is not a valid plan backup.');
+        const ok=await save(p=>Object.assign(p,restored),'Plan restored',false);
+        if(ok){editing=false;resetDates();render();}
+        return ok;
+      });
+  }
+  if (act==='backup') {
+    await saveChain;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(plan)],{type:'application/json'}));
+    const link = document.createElement('a');
+    link.href=url;
+    link.download='90-days-forward-'+now+'.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  if (act==='goal') goalDialog(+v);
+  if (act==='starter') starterDialog();
+  if (act==='skip') {
+    localStorage.setItem('forward.skip.'+(account||'guest'),'yes');
+    dialog.close();render();
+  }
+  if (act==='start') modal('Plan start date',dateField('start','Day 1',plan.start,'required','2199-10-03')+
+    '<p>Your plan runs for 90 days. Completed tasks, payments and dated notes keep their original dates.</p>'+
+    (plan.tasks.some(t=>t.weekly&&!t.done)?'<label class="tick"><input type="checkbox" name="shift" checked>Shift unfinished weekly actions with the plan</label>':''),
+    'Save date', async d=>{
+      const ok = await save(p=>{
+        const change = distance(p.start,d.start);
+        if (d.shift) p.tasks.filter(t=>t.weekly&&!t.done).forEach(t=>t.date=offset(t.date,change));
+        p.start=d.start;
+      },'Start date saved',false);
+      if(ok){planWeek=activeWeek();render();}
+      return ok;
+    });
+  if (act==='plan-week') {planWeek=offset(planWeek,+v*7);render();}
+  if (act==='review-week') {
+    if (editing&&!confirm('Leave your unsaved review?')) return;
+    editing=false;
+    reviewWeek=offset(reviewWeek,+v*7);render();
+  }
+  if (['add-task','action','edit-task'].includes(act)) taskDialog(v,act==='action');
+  if (act==='toggle') {
+    const completed = !find(plan.tasks,v)?.done;
+    await save(p=>toggleTask(find(p.tasks,v)),completed?'Task completed':'Task reopened');
+  }
+  if (act==='tomorrow') {
+    const date=offset(today(),1);
+    if (await save(p=>find(p.tasks,v).date=date,'Moved to '+fullDate(date))) dialog.close();
+  }
+  if (act==='drop') {
+    const [type,uid]=v.split(':');
+    const names = {tasks:'Drop task',leads:'Delete lead',payments:'Delete payment'};
+    modal(names[type]+'?',`<p>This will remove the ${type.slice(0,-1)} from your plan.${type==='leads'?' Any payments stay in your history.':''}</p>`,
+      names[type],()=>save(p=>{
+        p[type]=p[type].filter(x=>x.id!==uid);
+        if(type==='leads') p.payments.filter(x=>x.leadId===uid).forEach(x=>x.leadId='');
+      },'Removed'),button('close','Cancel','outline'));
+  }
+}
+document.addEventListener('click',e=>{
+  if(e.target===dialog && !(e.clientX>=dialog.getBoundingClientRect().left && e.clientX<=dialog.getBoundingClientRect().right &&
+    e.clientY>=dialog.getBoundingClientRect().top && e.clientY<=dialog.getBoundingClientRect().bottom)) dialog.close();
+  const btn=e.target.closest('[data-act]');
+  if (btn) handle(btn.dataset.act,btn.dataset.value).catch(err=>toast(err.message,true));
+  if(e.target.closest('a[href="#today"]') && page==='today' && location.hash==='#today') chooseDay(now);
+});
+dialog.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if (!onSubmit || dialog.dataset.sending) return;
+  const data = Object.fromEntries(new FormData(e.target));
+  for (const [key,value] of Object.entries(data)) if(key!=='password' && typeof value==='string') data[key]=value.trim();
+  for (const element of e.target.querySelectorAll('[required][type=text]')) {
+    if (!element.value.trim()) {element.focus();toast('Please enter a value.',true);return;}
+  }
+  const submit=onSubmit;
+  dialog.dataset.sending='yes';
+  e.submitter?.setAttribute('disabled','');
+  try { if(await submit(data) && submit===onSubmit) dialog.close(); }
+  catch(err) {toast(err.message,true);}
+  finally {delete dialog.dataset.sending; e.submitter?.removeAttribute('disabled');}
+});
+dialog.addEventListener('change',e=>{
+  if(e.target.name==='leadId') dialog.querySelector('[name=client]').value = find(plan.leads,e.target.value)?.name || '';
+});
+dialog.addEventListener('close',()=>{if(!dialog.open){dialog.innerHTML='';onSubmit=null;}});
+main.addEventListener('keydown',e=>{
+  if (e.key==='Enter' && e.target.matches('[data-priority]')) {
+    const next=$('[data-priority="'+(+e.target.dataset.priority+1)+'"]');
+    if (next) next.focus(); else e.target.blur();
+  }
+});
+main.addEventListener('change',async e=>{
+  if(!e.target.matches('[data-priority]')) return;
+  const i=+e.target.dataset.priority, text=e.target.value.trim(), date=day;
+  const ok=await save(p=>(p.days[date]??=blankDay()).priorities[i]=text,'Priority saved',false);
+  if(!ok) e.target.value=plan.days[date]?.priorities[i]||'';
+});
+main.addEventListener('input',e=>{
+  if (e.target.id==='reflection') {draftReflection=e.target.value;editing=true;}
+  if (e.target.closest('#review-form')) editing=true;
+});
+main.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const date=day, week=reviewWeek;
+  let ok;
+  if(e.target.id==='reflect-form') {
+    const text=$('#reflection').value.trim();
+    ok=await save(p=>(p.days[date]??=blankDay()).reflection=text,'Reflection saved',false);
+  } else {
+    const notes=Object.fromEntries(new FormData(e.target));
+    ok=await save(p=>p.reviews[week]=notes,'Review saved',false);
+  }
+  if(ok) editing=false;
+});
+
+addEventListener('hashchange',navigate);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
+addEventListener('beforeunload',e=>{
+  if (editing || saving) {e.preventDefault();e.returnValue='';}
+});
+function tick() {
+  if (!dialog.open && !editing && !saving && !document.activeElement.matches('input,textarea') && now!==today()) {
+    const old=now;
+    now=today();
+    if (day===old) day=now;
+    if (reviewWeek===monday(old)) reviewWeek=monday(now);
+    if (planWeek===monday(old)) planWeek=activeWeek();
+    render();
+  }
+  refresh();
+}
+async function init() {
+  try {
+    if (hosted) {
+      cloud=await import('./google.js');
+      await cloud.start(()=>refresh(true),()=>{
+        if(account) clearAccount();
+      });
+    }
+    useSession(await request('plan'));
+  } catch (e) {
+    shared=e.shared;
+    guest();
+    if(e.status!==401) toast(hosted?'Sync unavailable. Using device-only storage.':'Account server unavailable. Using device-only storage.',true);
+  }
+  resetDates();
+  render();
+  addEventListener('focus',tick);
+  addEventListener('online',()=>refresh(true));
+  addEventListener('storage',()=>refresh());
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
+  setInterval(tick,3000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+init().catch(e=>{ main.textContent='Could not open the planner. '+e.message; });
