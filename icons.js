@@ -1,4 +1,5 @@
 const paths = {
+  play:'<circle cx="12" cy="12" r="9.5"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke-width="1.2"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h.1m4 0h.1m4 0h.1"/>',
   flag:'<path d="M5 22V4c5-4 9 4 15 0v10c-5 4-10-4-15 0"/>',

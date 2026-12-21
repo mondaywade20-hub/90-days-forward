@@ -1,6 +1,7 @@
 import {today, offset, monday, distance, inRange, dateObject, id, newPlan, blankDay, totalReceived,
   expected, weekResults, stages, toggleTask, toCSV, starterPlan, phases, validPlan, maxMoney} from './model.js';
 import {icon} from './icons.js';
+import {tracks,library,addLesson} from './lessons.js';
 
 const $ = selector => document.querySelector(selector);
 const header = $('#header'), main = $('#app'), dialog = $('#dialog');
@@ -28,7 +29,7 @@ const option = (value, label, selected) => `<option value="${esc(value)}" ${valu
 const meter = (n,t,label) => `<progress value="${t ? Math.min(n,t) : 0}" max="${t || 1}" aria-label="${label}"></progress>`;
 const tabs = {
   today:['sun','Today','Today'], plan:['flag','90-Day Plan','Plan'], money:['wallet','Money','Money'],
-  review:['review','Weekly Review','Review']
+  review:['review','Weekly Review','Review'], learn:['play','Learn','Learn']
 };
 const hosted = document.body.hasAttribute('data-google');
 const key = hosted ? '90-days-forward.guest.v1' : 'forward.guest.v1';
@@ -36,11 +37,13 @@ let cloud, signingIn = false;
 let now = today(), day = now, planWeek = monday(now), reviewWeek = monday(now);
 let plan, account, version, shared, offline, saving = 0, saveChain = Promise.resolve(), timer, installPrompt;
 let page = route(), guestVersion, refreshing = false, editing = false, onSubmit, showPast = false;
+let installed = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
+const android = /Android/i.test(navigator.userAgent);
 const starterOff = () => plan.starter || plan.goals.some(g=>g.title) || localStorage.getItem('forward.skip.'+(account||'guest'));
 const planEnd = () => offset(plan.start,89);
 const activeWeek = () => monday(inRange(now,plan.start,planEnd()) ? now : plan.start);
 function route() {
-  const hash = location.hash.slice(1);
+  const hash = location.hash.slice(1).split('/')[0];
   return Object.hasOwn(tabs, hash) ? hash : 'today';
 }
 function toast(text, error = false) {
@@ -199,13 +202,28 @@ function renderHeader() {
       `<a href="#${key}" ${key===page?'aria-current="page"':''}>${icon(glyph,19)}<span class="wide">${label}</span><span class="compact">${short}</span></a>`).join('')}</nav>
     <div class="account">${button('settings',icon(account&&shared&&!offline?'cloud':'offline',17)+status,'status')}
       ${button(account?'settings':'login',icon('user',17)+`<span>${account?esc(account):'Sign in'}</span>`,'outline sign','',account?'Account and exports':hosted?'Sign in with Google':'Sign in')}</div>
-  </div>`;
+  </div><div id="install-offer"></div>`;
+  renderInstallOffer();
+}
+function renderInstallOffer() {
+  const host=$('#install-offer');
+  if (!host) return;
+  host.innerHTML=android && !installed && !localStorage.getItem('forward.install-dismissed')
+    ? `<div class="wrap install-offer">${button('install',icon('download',17)+'Install 90 Days Forward','link')}
+      ${iconBtn('hide-install','close','Dismiss install suggestion')}</div>` : '';
+}
+function installHelp() {
+  modal('Install 90 Days Forward',`
+    <p>Open this link in Chrome on your phone. If you’re inside a chat app, use its menu to open in Chrome.</p>
+    ${button('copy-link', 'Copy app link','soft')}
+    <p>Tap <b>⋮</b> next to the address bar, then <b>Install and create shortcut</b> or <b>Add to Home screen</b>. Choose <b>Install</b> if offered.</p>
+    <p>Already installed? Search for <b>90</b> in your app list. Look for the green double arrow.</p>`);
 }
 function render() {
   renderHeader();
-  document.title = tabs[page][1]+' · 90 Days Forward';
+  document.title = page==='today'?'90 Days Forward':'90 Days Forward · '+tabs[page][1];
   main.className = 'wrap';
-  main.innerHTML = ({today:todayPage,plan:planPage,money:moneyPage,review:reviewPage})[page]() +
+  main.innerHTML = ({today:todayPage,plan:planPage,money:moneyPage,review:reviewPage,learn:learnPage})[page]() +
     `<footer><span>${icon('clock',15)} Kampala time</span>${button('settings','Settings & exports','link')}</footer>`;
   if (editing && page === 'today') $('#reflection').value = draftReflection;
 }
@@ -226,11 +244,13 @@ function hero() {
 }
 function taskRow(task, withDate=false) {
   const goal = plan.goals[task.goal];
+  const lesson = library.find(l=>l.id===task.id);
   const sub = [withDate ? dateLabel(task.date,{weekday:'short',month:'short',day:'numeric'}) : '',
     goal?.title || ''].filter(Boolean).join(' · ');
   return `<div class="task-row ${task.done?'done':''}">
     ${button('toggle',task.done?icon('check',16):'','check',task.id,(task.done?'Reopen ':'Complete ')+task.text)}
     ${button('edit-task',`<span>${esc(task.text)}</span>${sub?`<small>${esc(sub)}</small>`:''}`,'task-label',task.id)}
+    ${lesson?`<a class="play-task" aria-label="Open lesson for ${esc(lesson.title)}" href="#learn/${lesson.track}/${lesson.id}">${icon('play',22)}</a>`:''}
     ${iconBtn('edit-task','more','Task options for '+task.text,task.id)}
   </div>`;
 }
@@ -256,6 +276,7 @@ function todayPage() {
           ${showPast?past.map(t=>taskRow(t,true)).join(''):''}</div>` : ''}
       </section>
       ${due.length ? `<section class="card">${heading('clock','Follow-ups due')}${due.map(l=>button('lead',esc(l.name)+' · '+fullDate(l.follow)+icon('right',18),'list-button',l.id)).join('')}</section>`:''}
+      ${studyToday()}
     </div>
     <div class="stack">
       <section class="card income">${heading('wallet','Income progress', iconBtn('money','upRight','Open Money'))}
@@ -272,6 +293,80 @@ function todayPage() {
       </section>
     </div>
   </div>`;
+}
+
+function lessonTask(item){return find(plan.tasks,item.id);}
+function studyDay(date) {
+  return Math.min(90,Math.max(1,distance(plan.start,date)+1));
+}
+function studyToday(){
+  const n=studyDay(day);
+  const lessons=library.filter(l=>l.day===n).map(item=>{
+    const group=tracks[item.track];
+    return `<a class="study-link" href="#learn/${item.track}/${n}">
+      ${icon(group.icon,21)}<span><small>${group.label} · ${esc(item.topic)}</small>${esc(item.title)}</span>
+      ${icon(lessonTask(item)?.done?'check':'right',18)}</a>`;
+  }).join('');
+  return `<section class="card daily-study">${heading('play','Free video lessons',`<span class="badge">Day ${n}</span>`)}
+    ${lessons}</section>`;
+}
+function learnPage(){
+  const [,requested,uid]=location.hash.split('/');
+  const hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Africa/Kampala'}).format(new Date()));
+  const track=Object.hasOwn(tracks,requested)?requested:hour<12?'morning':'evening';
+  const group=tracks[track], videos=library.filter(l=>l.track===track);
+  const item=videos.find(l=>l.id===uid||String(l.day)===uid)||videos[studyDay(today())-1];
+  const task=lessonTask(item), phase=Math.floor((item.day-1)/30), first=item.day-item.step;
+  const done=videos.filter(l=>lessonTask(l)?.done).length;
+  const link=n=>'#learn/'+track+'/'+n;
+  const picker=`<div class="study-picker">
+    ${item.day>1?`<a href="${link(item.day-1)}" aria-label="Previous day">${icon('left',20)}</a>`:''}
+    <select id="study-day" aria-label="Challenge day">${videos.map(l=>
+      `<option value="${link(l.day)}" ${item===l?'selected':''}>Day ${l.day} of 90 · ${dateLabel(offset(plan.start,l.day-1))}</option>`).join('')}</select>
+    ${item.day<90?`<a href="${link(item.day+1)}" aria-label="Next challenge day">${icon('right',20)}</a>`:''}
+  </div>`;
+  const tabs=Object.entries(tracks).map(([k,g])=>`<a href="#learn/${k}/${item.day}" ${k===track?'aria-current="page"':''}>
+    ${icon(g.icon,21)}<span>${g.label}<small>${g.title}</small></span></a>`).join('');
+  return pageTitle('Free video lessons','Five days per video. A new exercise daily.',picker)
+    +`<div class="study-tabs" aria-label="Learning sections">${tabs}</div>
+    <div class="grid learning">
+      <section class="card featured">
+        <a class="video-banner ${track}" href="${item.url}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${esc(item.title)} on YouTube">
+          <span>${icon('play',42)}<span>${esc(item.topic)}</span></span>
+          ${icon('upRight',20)}
+        </a>
+        <div class="video-info">
+          <small>${group.label} · Days ${first}–${first+4} · Part ${item.step+1} of 5</small>
+          <h2>${esc(item.title)}</h2>
+          <p>${esc(item.author)} · YouTube</p>
+          <div class="exercise"><b>Day ${item.day} practice</b><p>${esc(item.practice)}</p></div>
+          <div class="video-actions">
+            <a class="primary" href="${item.url}" target="_blank" rel="noopener noreferrer">Watch video ${icon('upRight',18)}</a>
+            ${task ? button('edit-task',icon('calendar',17)+dateLabel(task.date),'outline',item.id,'Edit lesson task') :
+              button('schedule-lesson',icon('plus',18)+'Add to Today','soft',item.id)}
+          </div>
+          <div class="video-foot">
+            ${button('finish-lesson',icon('check',17)+(task?.done?'Done · Undo':'Mark complete'),'link',item.id)}
+            ${item.day<90?`<a class="link" href="${link(item.day+1)}">Next day ${icon('right',16)}</a>`:''}
+          </div>
+        </div>
+      </section>
+      <section class="card playlist">
+        ${heading(group.icon,group.title,`<span class="badge">${done}/90</span>`)}
+        ${meter(done,90,'Daily exercises completed')}
+        <div class="phases">${[0,1,2].map(i=>`<a href="${link(i*30+1)}" ${phase===i?'aria-current="true"':''}>Days ${i*30+1}–${i*30+30}</a>`).join('')}</div>
+        ${videos.slice(phase*30,phase*30+30).filter(l=>l.step===0).map(l=>{
+          const steps=videos.slice(l.day-1,l.day+4);
+          const active=l.project===item.project;
+          const next=steps.find(s=>!lessonTask(s)?.done);
+          return `<a class="study-link" href="${link(next?.day||l.day)}" ${active?'aria-current="true"':''}>
+            <span class="num">${next?l.project:icon('check',16)}</span>
+            <span><small>Days ${l.day}–${l.day+4} · ${esc(l.topic)}</small>${esc(l.title)}</span>
+            ${icon(active?'play':'right',18)}</a>`;
+        }).join('')}
+      </section>
+    </div>
+    <p class="video-note">Watch free on YouTube. Take longer videos in sections. ${track==='earn'?'Earnings depend on the work you secure. Only logged payments count as income.':track==='morning'?'Maya may require a license. You can practice the same motion in Blender.':'Some creators use paid tools. You can follow the exercises with local models and sample data.'}</p>`;
 }
 
 function pageTitle(title,subtitle,buttons='') {
@@ -479,9 +574,7 @@ function settingsDialog() {
     ${button('export',icon('download',17)+'Payments CSV','outline','payments')}
     ${button('backup',icon('download',17)+'Download full plan','outline')}
     ${hosted?button('import','Restore a plan backup','outline'):''}
-    <h3>Install app</h3>
-    ${installPrompt ? button('install','Install 90 Days Forward','soft') :
-      '<p>When available, use the browser menu to install this app or add it to your home screen.</p>'}
+    ${installed?'<p class="helper">Running as an installed app</p>':button('install',icon('download',17)+'Install 90 Days Forward','soft')}
     <p class="helper">Kampala time · Weeks start on Monday.</p>`);
 }
 function authDialog(register = false) {
@@ -567,6 +660,16 @@ function navigate() {
   window.scrollTo(0,0);
 }
 async function handle(act,v) {
+  if (act==='schedule-lesson'||act==='finish-lesson') {
+    const item=find(library,v);
+    const finish=act==='finish-lesson';
+    const reopen=lessonTask(item)?.done;
+    history.replaceState(null,'','#learn/'+item.track+'/'+item.id);
+    await save(p=>{
+      addLesson(p,item,today());
+      if(finish) toggleTask(find(p.tasks,v));
+    },finish?(reopen?'Lesson reopened':'Lesson completed'):'Lesson added to Today');
+  }
   if (act==='close') dialog.close();
   if (act==='day') chooseDay(offset(day,+v));
   if (act==='now') chooseDay(now);
@@ -583,10 +686,25 @@ async function handle(act,v) {
       guest(); resetDates(); render(); toast('Signed out');
     } catch {toast('Unable to sign out. Reconnect and try again.',true);}
   }
-  if (act==='install' && installPrompt) {
+  if (act==='hide-install') {
+    localStorage.setItem('forward.install-dismissed','yes');
+    renderInstallOffer();
+  }
+  if (act==='copy-link') {
+    const url=new URL('./',location.href).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      dialog.querySelector('[data-act=copy-link]').textContent='Link copied';
+    } catch {
+      dialog.querySelector('[data-act=copy-link]').textContent=url;
+    }
+  }
+  if (act==='install') {
+    if (!installPrompt) return installHelp();
     dialog.close();
-    await installPrompt.prompt();
+    const prompt=installPrompt;
     installPrompt=null;
+    try {await prompt.prompt();} catch {installHelp();}
   }
   if (act==='target') modal('Income target',numeric('target','90-day target (UGX)',plan.target,false,'autofocus')+
     '<p class="helper">Leave blank to remove the target. Payments stay in your history.</p>','Save target',
@@ -694,6 +812,7 @@ main.addEventListener('keydown',e=>{
   }
 });
 main.addEventListener('change',async e=>{
+  if(e.target.id==='study-day') {location.hash=e.target.value;return;}
   if(!e.target.matches('[data-priority]')) return;
   const i=+e.target.dataset.priority, text=e.target.value.trim(), date=day;
   const ok=await save(p=>(p.days[date]??=blankDay()).priorities[i]=text,'Priority saved',false);
@@ -719,6 +838,7 @@ main.addEventListener('submit',async e=>{
 
 addEventListener('hashchange',navigate);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
+addEventListener('appinstalled',()=>{installed=true;installPrompt=null;renderInstallOffer();});
 addEventListener('beforeunload',e=>{
   if (editing || saving) {e.preventDefault();e.returnValue='';}
 });

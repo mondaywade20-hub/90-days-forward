@@ -1,6 +1,6 @@
 {
   "name": "90 Days Forward",
-  "short_name": "90 Days",
+  "short_name": "90 Days Forward",
   "description": "A daily planner for goals, tasks and freelance income.",
   "start_url": "./",
   "scope": "./",
