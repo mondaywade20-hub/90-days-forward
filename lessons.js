@@ -1,3 +1,4 @@
+import {sermons} from './faith.js';
 // Each project has a permanent key, a public creator video and five daily exercises.
 // Keep keys stable so existing lesson tasks always open the right project.
 export const tracks = {
@@ -440,7 +441,9 @@ export const tracks = {
       'Compare paid receipts with your goal and note what led to real opportunities.',
       'Choose one habit to keep, one experiment to stop and one service to develop.',
       'Write a 30-day goal and schedule the first action for your next challenge.']]
-  ]}
+  ]},
+  faith:{label:'Faith',title:'Daily sermon',icon:'book',items:sermons.map(([video,author,title,prompt],i)=>
+    [90001+i,'Faith & wealth',title,author,video,[prompt]])}
 };
 
 // Optional demonstrations use the same practice days and never add a second task.
@@ -460,7 +463,7 @@ export const library=Object.entries(tracks).flatMap(([track,group])=>
   group.items.flatMap(([key,topic,title,author,video,steps],index)=>
     steps.map((practice,step)=>({
       id:taskKey(step===0?key:key*100+step),track,topic,title,author,practice,step,
-      day:index*5+step+1,project:index+1,url:'https://www.youtube.com/watch?v='+video
+      day:track==='faith'?index+1:index*5+step+1,project:index+1,url:'https://www.youtube.com/watch?v='+video
     }))
   )
 );

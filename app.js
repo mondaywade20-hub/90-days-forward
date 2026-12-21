@@ -1,4 +1,4 @@
-import {today, offset, monday, distance, inRange, dateObject, id, newPlan, blankDay, totalReceived,
+import {today, offset, monday, distance, inRange, dateObject, id, newPlan, blankDay, totalReceived, validDate,
   expected, weekResults, stages, toggleTask, toCSV, starterPlan, phases, validPlan, maxMoney} from './model.js';
 import {icon} from './icons.js';
 import {tracks,library,addLesson,animationTopics} from './lessons.js';
@@ -296,8 +296,8 @@ function todayPage() {
 }
 
 function lessonTask(item){return find(plan.tasks,item.id);}
-function studyDay(date) {
-  return Math.min(90,Math.max(1,distance(plan.start,date)+1));
+function studyDay(date,start=plan.start) {
+  return Math.min(90,Math.max(1,distance(start,date)+1));
 }
 function studyToday(){
   const n=studyDay(day);
@@ -311,14 +311,20 @@ function studyToday(){
     ${lessons}</section>`;
 }
 function learnPage(){
-  const [,requested,uid]=location.hash.split('/');
+  const [,requested,routeId,selection]=location.hash.split('/');
+  // Calendar series can start later than an existing plan. Never shift saved tasks.
+  const from=routeId?.startsWith('from-')?routeId.slice(5):'';
+  const calendar=validDate(from)&&from<='2199-10-03';
+  const start=calendar?from:plan.start;
+  const uid=calendar?selection:routeId;
   const hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Africa/Kampala'}).format(new Date()));
   const track=Object.hasOwn(tracks,requested)?requested:hour<12?'morning':'evening';
   const group=tracks[track], videos=library.filter(l=>l.track===track);
-  const item=videos.find(l=>l.id===uid||String(l.day)===uid)||videos[studyDay(today())-1];
+  const faith=track==='faith';
+  const item=videos.find(l=>l.id===uid||String(l.day)===uid)||videos[studyDay(today(),start)-1];
   const task=lessonTask(item), phase=Math.floor((item.day-1)/30), first=item.day-item.step;
   const done=videos.filter(l=>lessonTask(l)?.done).length;
-  const link=n=>'#learn/'+track+'/'+n;
+  const link=(n,t=track)=>'#learn/'+t+'/'+(calendar?routeId+'/':'')+n;
   const focus=track==='morning' && animationTopics.find(t=>t.projects.includes(item.project));
   const shortcuts=track==='morning'?`<div class="animation-topics">${animationTopics.map(t=>
     `<a href="${link(t.day)}" ${focus===t?'aria-current="true"':''}>${t.name} ${icon('right',15)}</a>`).join('')}</div>`:'';
@@ -328,12 +334,13 @@ function learnPage(){
   const picker=`<div class="study-picker">
     ${item.day>1?`<a href="${link(item.day-1)}" aria-label="Previous day">${icon('left',20)}</a>`:''}
     <select id="study-day" aria-label="Challenge day">${videos.map(l=>
-      `<option value="${link(l.day)}" ${item===l?'selected':''}>Day ${l.day} of 90 · ${dateLabel(offset(plan.start,l.day-1))}</option>`).join('')}</select>
+      `<option value="${link(l.day)}" ${item===l?'selected':''}>Day ${l.day} of 90 · ${dateLabel(offset(start,l.day-1))}</option>`).join('')}</select>
     ${item.day<90?`<a href="${link(item.day+1)}" aria-label="Next challenge day">${icon('right',20)}</a>`:''}
   </div>`;
-  const tabs=Object.entries(tracks).map(([k,g])=>`<a href="#learn/${k}/${item.day}" ${k===track?'aria-current="page"':''}>
+  const tabs=Object.entries(tracks).map(([k,g])=>`<a href="${link(item.day,k)}" ${k===track?'aria-current="page"':''}>
     ${icon(g.icon,21)}<span>${g.label}<small>${g.title}</small></span></a>`).join('');
-  return pageTitle('Free video lessons','Five days per video. A new exercise daily.',picker)
+  const subtitle=faith?'One sermon a day on faith, work and wealth.':'Five days per video. A new exercise daily.';
+  return pageTitle('Free video lessons',subtitle+(calendar&&start!==plan.start?`<small>Reminder schedule from ${fullDate(start)} · <a class="link" href="#learn/${track}">Use plan dates</a></small>`:''),picker)
     +`<div class="study-tabs" aria-label="Learning sections">${tabs}</div>${shortcuts}
     <div class="grid learning">
       <section class="card featured">
@@ -342,12 +349,12 @@ function learnPage(){
           ${icon('upRight',20)}
         </a>
         <div class="video-info">
-          <small>${group.label} · Days ${first}–${first+4} · Part ${item.step+1} of 5</small>
+          <small>${faith?'Daily sermon · Day '+item.day+' of 90':group.label+' · Days '+first+'–'+(first+4)+' · Part '+(item.step+1)+' of 5'}</small>
           <h2>${esc(item.title)}</h2>
           <p>${esc(item.author)} · YouTube</p>
-          <div class="exercise"><b>Day ${item.day} practice</b><p>${esc(item.practice)}</p></div>
+          <div class="exercise"><b>Day ${item.day} ${faith?'reflection':'practice'}</b><p>${esc(item.practice)}</p></div>
           <div class="video-actions">
-            <a class="primary" href="${item.url}" target="_blank" rel="noopener noreferrer">Watch video ${icon('upRight',18)}</a>
+            <a class="primary" href="${item.url}" target="_blank" rel="noopener noreferrer">Watch ${faith?'sermon':'video'} ${icon('upRight',18)}</a>
             ${task ? button('edit-task',icon('calendar',17)+dateLabel(task.date),'outline',item.id,'Edit lesson task') :
               button('schedule-lesson',icon('plus',18)+'Add to Today','soft',item.id)}
           </div>
@@ -362,7 +369,10 @@ function learnPage(){
         ${heading(group.icon,group.title,`<span class="badge">${done}/90</span>`)}
         ${meter(done,90,'Daily exercises completed')}
         <div class="phases">${[0,1,2].map(i=>`<a href="${link(i*30+1)}" ${phase===i?'aria-current="true"':''}>Days ${i*30+1}–${i*30+30}</a>`).join('')}</div>
-        ${videos.slice(phase*30,phase*30+30).filter(l=>l.step===0).map(l=>{
+        ${faith?`<div class="sermon-days">${videos.slice(phase*30,phase*30+30).map(l=>
+          `<a href="${link(l.day)}" aria-label="Sermon day ${l.day}${lessonTask(l)?.done?', completed':''}" ${l===item?'aria-current="date"':''}>${lessonTask(l)?.done?icon('check',17):l.day}</a>`).join('')}</div>
+          <p class="video-note">Choose a day to revisit its message. Your progress stays saved when you miss a day.</p>`:
+        videos.slice(phase*30,phase*30+30).filter(l=>l.step===0).map(l=>{
           const steps=videos.slice(l.day-1,l.day+4);
           const active=l.project===item.project;
           const next=steps.find(s=>!lessonTask(s)?.done);
@@ -373,7 +383,7 @@ function learnPage(){
         }).join('')}
       </section>
     </div>
-    <p class="video-note">Watch free on YouTube. Take longer videos in sections. ${track==='earn'||track==='life'?'Earnings depend on the work you secure. Only logged payments count as income.':track==='morning'?'Maya may require a license. You can practice the same motion in Blender.':'Some creators use paid tools. You can follow the exercises with local models and sample data.'}</p>`;
+    <p class="video-note">Watch free on YouTube. ${faith?'These messages share the speakers’ religious views. No donation is required or guarantees income.':track==='earn'||track==='life'?'Earnings depend on the work you secure. Only logged payments count as income.':track==='morning'?'Maya may require a license. You can practice the same motion in Blender.':'Take longer videos in sections. Some creators use paid tools. You can follow the exercises with local models and sample data.'}</p>`;
 }
 
 function pageTitle(title,subtitle,buttons='') {
@@ -576,6 +586,7 @@ function settingsDialog() {
         'Your entries stay in this browser. Create an account to save them to the server.'}</p>
     </div>
     ${account?button('logout','Sign out','outline'):button('login',icon('user',17)+(hosted?'Sign in with Google':'Sign in or create account'))}
+    ${button('reminders',icon('clock',17)+'Phone reminders','soft')}
     <h3>Export all dates</h3>
     ${button('export',icon('download',17)+'Tasks CSV','outline','tasks')}
     ${button('export',icon('download',17)+'Payments CSV','outline','payments')}
@@ -671,7 +682,7 @@ async function handle(act,v) {
     const item=find(library,v);
     const finish=act==='finish-lesson';
     const reopen=lessonTask(item)?.done;
-    history.replaceState(null,'','#learn/'+item.track+'/'+item.id);
+    if(!location.hash.split('/')[2]?.startsWith('from-')) history.replaceState(null,'','#learn/'+item.track+'/'+item.id);
     await save(p=>{
       addLesson(p,item,today());
       if(finish) toggleTask(find(p.tasks,v));
@@ -684,6 +695,12 @@ async function handle(act,v) {
   if (act==='past') {showPast=!showPast;render();}
   if (act==='money') location.hash='money';
   if (act==='settings') settingsDialog();
+  if (act==='reminders') modal('Phone reminders',`
+    <p>Daily alerts come from Google Calendar. To check your schedule, search for <b>90 Days Forward</b> in Calendar on your phone.</p>
+    <p>Tap an event and follow its link to open the day’s lesson. To change the time, edit the series in Calendar.</p>
+    <p class="helper">On Android, allow Calendar notifications and turn on sync for the account with these events. Changing your plan’s start date does not move calendar events.</p>
+    <a class="link" href="https://calendar.google.com/calendar/u/0/r/search?q=90%20Days%20Forward" target="_blank" rel="noopener noreferrer">Find events in Google Calendar ↗</a>
+    <a class="link" href="https://support.google.com/calendar/answer/37242?co=GENIE.Platform%3DAndroid&amp;hl=en" target="_blank" rel="noopener noreferrer">Android notification help ↗</a>`);
   if (act==='login' || act==='register') authDialog(act==='register');
   if (act==='logout') {
     await saveChain;
