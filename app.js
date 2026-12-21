@@ -1,7 +1,7 @@
 import {today, offset, monday, distance, inRange, dateObject, id, newPlan, blankDay, totalReceived, validDate,
   expected, weekResults, stages, toggleTask, toCSV, starterPlan, phases, validPlan, maxMoney} from './model.js';
 import {icon} from './icons.js';
-import {tracks,library,addLesson,animationTopics} from './lessons.js';
+import {tracks,library,addLesson,animationTopics,builds} from './lessons.js';
 
 const $ = selector => document.querySelector(selector);
 const header = $('#header'), main = $('#app'), dialog = $('#dialog');
@@ -244,7 +244,7 @@ function hero() {
 }
 function taskRow(task, withDate=false) {
   const goal = plan.goals[task.goal];
-  const lesson = library.find(l=>l.id===task.id);
+  const lesson = find(library,task.id)||find(builds,task.id);
   const sub = [withDate ? dateLabel(task.date,{weekday:'short',month:'short',day:'numeric'}) : '',
     goal?.title || ''].filter(Boolean).join(' · ');
   return `<div class="task-row ${task.done?'done':''}">
@@ -310,6 +310,41 @@ function studyToday(){
   return `<section class="card daily-study">${heading('play','Free video lessons',`<span class="badge">Day ${n}</span>`)}
     ${lessons}</section>`;
 }
+function buildPage(uid,link){
+  const item=find(builds,uid)||builds.find(b=>!lessonTask(b)?.done)||builds[0];
+  const task=lessonTask(item),done=builds.filter(b=>lessonTask(b)?.done).length;
+  return pageTitle('Build a project','Follow the video on your computer, then try your own version.',
+    `<a class="link" href="${link('')}">← Evening lessons</a>`)+`
+    <div class="grid learning">
+      <section class="card featured">
+        <a class="video-banner evening" href="${item.url}" target="_blank" rel="noopener noreferrer">
+          <span>${icon('play',42)}<span>${esc(item.topic)}</span></span>${icon('upRight',20)}
+        </a>
+        <div class="video-info">
+          <small>Days ${item.day}–${item.day+14} · ${esc(item.tools)}</small>
+          <h2>${esc(item.title)}</h2><p>${esc(item.author)} · YouTube</p>
+          <div class="exercise"><b>Build along</b><p>${esc(item.goal)}</p>
+          <br><b>Make it yours</b><p>${esc(item.practice)}</p></div>
+          <div class="video-actions">
+            <a class="primary" href="${item.url}" target="_blank" rel="noopener noreferrer">Watch video ${icon('upRight',18)}</a>
+            ${task?button('edit-task',icon('calendar',17)+dateLabel(task.date),'outline',item.id,'Edit project task'):
+              button('schedule-lesson',icon('plus',18)+'Add to Today','soft',item.id)}
+          </div>
+          <div class="video-foot">
+            ${button('finish-lesson',icon('check',17)+(task?.done?'Done · Undo':'Mark complete'),'link',item.id)}
+            <a class="link" href="${link(item.day)}">Day ${item.day} lesson ${icon('right',16)}</a>
+          </div>
+        </div>
+      </section>
+      <section class="card playlist">
+        ${heading('moon','Evening projects',`<span class="badge">${done}/${builds.length}</span>`)}
+        ${meter(done,builds.length,'Projects completed')}
+        ${builds.map((b,i)=>`<a class="study-link" href="${link(b.id)}" ${b===item?'aria-current="true"':''}>
+          <span class="num">${lessonTask(b)?.done?icon('check',16):i+1}</span>
+          <span><small>Days ${b.day}–${b.day+14} · ${esc(b.topic)}</small>${esc(b.title)}</span>${icon('right',18)}</a>`).join('')}
+      </section>
+    </div><p class="video-note">Use sample files and fictional client details. The final projects run models locally and may need extra memory and disk space.</p>`;
+}
 function learnPage(){
   const [,requested,routeId,selection]=location.hash.split('/');
   // Calendar series can start later than an existing plan. Never shift saved tasks.
@@ -325,6 +360,7 @@ function learnPage(){
   const task=lessonTask(item), phase=Math.floor((item.day-1)/30), first=item.day-item.step;
   const done=videos.filter(l=>lessonTask(l)?.done).length;
   const link=(n,t=track)=>'#learn/'+t+'/'+(calendar?routeId+'/':'')+n;
+  if(track==='evening'&&(uid==='build'||find(builds,uid)))return buildPage(uid,link);
   const focus=track==='morning' && animationTopics.find(t=>t.projects.includes(item.project));
   const shortcuts=track==='morning'?`<div class="animation-topics">${animationTopics.map(t=>
     `<a href="${link(t.day)}" ${focus===t?'aria-current="true"':''}>${t.name} ${icon('right',15)}</a>`).join('')}</div>`:'';
@@ -342,6 +378,7 @@ function learnPage(){
   const subtitle=faith?'One sermon a day on faith, work and wealth.':'Five days per video. A new exercise daily.';
   return pageTitle('Free video lessons',subtitle+(calendar&&start!==plan.start?`<small>Reminder schedule from ${fullDate(start)} · <a class="link" href="#learn/${track}">Use plan dates</a></small>`:''),picker)
     +`<div class="study-tabs" aria-label="Learning sections">${tabs}</div>${shortcuts}
+    ${track==='evening'?`<div class="animation-topics"><a href="${link('build')}">${icon('play',19)} Build a project · 6 videos ${icon('right',16)}</a></div>`:''}
     <div class="grid learning">
       <section class="card featured">
         <a class="video-banner ${track}" href="${item.url}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${esc(item.title)} on YouTube">
@@ -679,10 +716,11 @@ function navigate() {
 }
 async function handle(act,v) {
   if (act==='schedule-lesson'||act==='finish-lesson') {
-    const item=find(library,v);
+    const item=find(library,v)||find(builds,v);
     const finish=act==='finish-lesson';
     const reopen=lessonTask(item)?.done;
-    if(!location.hash.split('/')[2]?.startsWith('from-')) history.replaceState(null,'','#learn/'+item.track+'/'+item.id);
+    if(find(builds,v)) history.replaceState(null,'',location.hash.replace(/[^/]+$/,item.id));
+    else if(!location.hash.split('/')[2]?.startsWith('from-')) history.replaceState(null,'','#learn/'+item.track+'/'+item.id);
     await save(p=>{
       addLesson(p,item,today());
       if(finish) toggleTask(find(p.tasks,v));

@@ -459,6 +459,28 @@ export const animationTopics=[
 ];
 
 const taskKey=n=>'90da0000-0000-4000-8000-'+String(n).padStart(12,'0');
+export const builds=[
+  [1,'Calculator','Build a Python calculator','Bro Code','yUrYouDQZL8','Python',
+    'Read two numbers and an operator. Print the result and handle division by zero.',
+    'Turn the calculator into a frame counter. A 5-second animation at 24 fps should give 120 frames.'],
+  [16,'Quiz game','Make a quiz that keeps score','Tech With Tim','DLn3jOsNRVE','Python',
+    'Follow the quiz game in this collection of five projects. Ask questions, check answers and show the score.',
+    'Write five questions on Blender shortcuts. Check that four correct answers give 80%.'],
+  [31,'Text classification','Train an SMS spam filter','Python Simplified','VDg8fCW8LdM','Python · Machine learning',
+    'Use labeled example texts to train a spam filter. Test it on messages that were left out of training.',
+    'Try three fictional client inquiries and three promotions. Write down which ones the filter gets wrong.'],
+  [46,'Computer vision','Recognize objects on camera','Murtaza’s Workshop','M0EA4u1x4fs','Python · OpenCV · CVZone',
+    'Train an image classifier on two objects and display a predicted label in the camera preview.',
+    'Compare a cup and a bottle against two backgrounds. Test ten views and count correct labels.'],
+  [61,'Local chatbot','Build a chatbot on your PC','DataSpeaks','CpD3eBgXzwY','Ollama · Streamlit',
+    'Run a local model and give it a chat window. Ask a follow-up question to check whether it remembers the conversation.',
+    'Make a project assistant that asks for clip length, format and deadline when a client requests a product animation.'],
+  [76,'PDF assistant','Ask questions about a PDF','pixegami','2TJxpyO3ei4','Python · Ollama · RAG',
+    'Split a PDF into searchable sections. Retrieve the closest sections and use them to answer a question.',
+    'Use a fictional 3D brief. Check the deadline against the original PDF and see whether the assistant invents a missing budget.']
+].map(([day,topic,title,author,video,tools,goal,practice])=>({
+  day,topic,title,author,tools,goal,practice,track:'evening',id:taskKey(95000+day),url:'https://www.youtube.com/watch?v='+video
+}));
 export const library=Object.entries(tracks).flatMap(([track,group])=>
   group.items.flatMap(([key,topic,title,author,video,steps],index)=>
     steps.map((practice,step)=>({
@@ -470,6 +492,7 @@ export const library=Object.entries(tracks).flatMap(([track,group])=>
 
 export function addLesson(plan,item,date) {
   if(plan.tasks.some(t=>t.id===item.id)) return;
-  const text=tracks[item.track].label+' · '+item.topic+' — Day '+item.day+' · '+item.practice;
+  const text=item.tools?'Evening project · '+item.title+' — '+item.practice:
+    tracks[item.track].label+' · '+item.topic+' — Day '+item.day+' · '+item.practice;
   plan.tasks.push({id:item.id,text,date,done:'',weekly:false,goal:null});
 }
