@@ -412,3 +412,19 @@ body:has(dialog[open]) #toast{visibility:hidden}
 .phases a[aria-current],.phases a:hover,.study-picker a:hover{background:#e5f4ed}
 @media(max-width:820px){.study-picker{width:100%}.study-picker select{text-align:center}}
 @media(max-width:375px){.phases{gap:0}.phases a{font-size:12px}}
+.animation-topics{display:flex;gap:10px;margin:calc(10px - var(--gap)) 0 var(--gap)}
+.animation-topics a{display:flex;align-items:center;justify-content:center;flex:1;gap:5px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--accent);font-size:15px;font-weight:650;text-align:center}
+.animation-topics a:hover,.animation-topics a[aria-current]{background:#e5f4ed;border-color:var(--accent)}
+.extra-videos{margin-top:13px;border-top:1px solid var(--line);padding-top:17px;font-size:15px}
+.extra-videos .study-link:last-child{padding-bottom:4px}
+@media(max-width:820px){
+  .study-tabs small{font-size:11px;line-height:1.25}
+  .study-tabs a{min-width:0;justify-content:flex-start}
+  .animation-topics{gap:6px}
+  .animation-topics a{font-size:13px;gap:2px}
+}
+@media(max-width:380px){
+  .animation-topics a{font-size:12px}
+  .animation-topics svg{display:none}
+  .study-tabs a{font-size:13px}
+}

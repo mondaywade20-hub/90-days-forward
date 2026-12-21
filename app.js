@@ -1,7 +1,7 @@
 import {today, offset, monday, distance, inRange, dateObject, id, newPlan, blankDay, totalReceived,
   expected, weekResults, stages, toggleTask, toCSV, starterPlan, phases, validPlan, maxMoney} from './model.js';
 import {icon} from './icons.js';
-import {tracks,library,addLesson} from './lessons.js';
+import {tracks,library,addLesson,animationTopics} from './lessons.js';
 
 const $ = selector => document.querySelector(selector);
 const header = $('#header'), main = $('#app'), dialog = $('#dialog');
@@ -319,6 +319,12 @@ function learnPage(){
   const task=lessonTask(item), phase=Math.floor((item.day-1)/30), first=item.day-item.step;
   const done=videos.filter(l=>lessonTask(l)?.done).length;
   const link=n=>'#learn/'+track+'/'+n;
+  const focus=track==='morning' && animationTopics.find(t=>t.projects.includes(item.project));
+  const shortcuts=track==='morning'?`<div class="animation-topics">${animationTopics.map(t=>
+    `<a href="${link(t.day)}" ${focus===t?'aria-current="true"':''}>${t.name} ${icon('right',15)}</a>`).join('')}</div>`:'';
+  const extras=focus?`<div class="extra-videos"><b>More ${focus.name.toLowerCase()}</b>
+    ${focus.extras.map(([title,creator,video])=>`<a class="study-link" href="https://www.youtube.com/watch?v=${video}" target="_blank" rel="noopener noreferrer">
+      ${icon('play',21)}<span><small>${esc(creator)} · YouTube</small>${esc(title)}</span>${icon('upRight',17)}</a>`).join('')}</div>`:'';
   const picker=`<div class="study-picker">
     ${item.day>1?`<a href="${link(item.day-1)}" aria-label="Previous day">${icon('left',20)}</a>`:''}
     <select id="study-day" aria-label="Challenge day">${videos.map(l=>
@@ -328,7 +334,7 @@ function learnPage(){
   const tabs=Object.entries(tracks).map(([k,g])=>`<a href="#learn/${k}/${item.day}" ${k===track?'aria-current="page"':''}>
     ${icon(g.icon,21)}<span>${g.label}<small>${g.title}</small></span></a>`).join('');
   return pageTitle('Free video lessons','Five days per video. A new exercise daily.',picker)
-    +`<div class="study-tabs" aria-label="Learning sections">${tabs}</div>
+    +`<div class="study-tabs" aria-label="Learning sections">${tabs}</div>${shortcuts}
     <div class="grid learning">
       <section class="card featured">
         <a class="video-banner ${track}" href="${item.url}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${esc(item.title)} on YouTube">
@@ -349,6 +355,7 @@ function learnPage(){
             ${button('finish-lesson',icon('check',17)+(task?.done?'Done · Undo':'Mark complete'),'link',item.id)}
             ${item.day<90?`<a class="link" href="${link(item.day+1)}">Next day ${icon('right',16)}</a>`:''}
           </div>
+          ${extras}
         </div>
       </section>
       <section class="card playlist">
@@ -366,7 +373,7 @@ function learnPage(){
         }).join('')}
       </section>
     </div>
-    <p class="video-note">Watch free on YouTube. Take longer videos in sections. ${track==='earn'?'Earnings depend on the work you secure. Only logged payments count as income.':track==='morning'?'Maya may require a license. You can practice the same motion in Blender.':'Some creators use paid tools. You can follow the exercises with local models and sample data.'}</p>`;
+    <p class="video-note">Watch free on YouTube. Take longer videos in sections. ${track==='earn'||track==='life'?'Earnings depend on the work you secure. Only logged payments count as income.':track==='morning'?'Maya may require a license. You can practice the same motion in Blender.':'Some creators use paid tools. You can follow the exercises with local models and sample data.'}</p>`;
 }
 
 function pageTitle(title,subtitle,buttons='') {

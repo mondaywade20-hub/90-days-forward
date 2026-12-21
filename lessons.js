@@ -330,8 +330,130 @@ export const tracks = {
       'Write a repeat-work offer with a clear number of clips or support hours.',
       'Follow up on the most promising pitch and schedule a next step.',
       'Review the 90 days. Choose one service to keep, one to improve and one action for next week.']]
+  ]},
+  life:{label:'Life',title:'Success & money',icon:'target',items:[
+    [63,'Success','Define what success means to you','Richard St. John · TED','Y6bbMQXQ180',[
+      'Write what a successful ordinary weekday would look like for you in three months.',
+      'Choose one sign of progress you can count, such as finished projects or hours spent practicing.',
+      'Name one person whose work you admire. Identify a habit of theirs you can try.',
+      'Choose a result that matters outside work, such as an evening with family.',
+      'Write one sentence about what you are building and why it matters to you.']],
+    [64,'Time','Protect time for important work','Laura Vanderkam · TED','n3kNlFMXslo',[
+      'List your fixed commitments for the next seven days.',
+      'Choose a morning window for animation and an evening window for coding.',
+      'Record when you actually started each session today.',
+      'Find a short backup time for days that do not go as planned.',
+      'Put next week’s two most important practice sessions on your calendar.']],
+    [65,'Focus','Start the task you keep delaying','Tim Urban · TED','arj7oStGLkU',[
+      'Name one unfinished project and the specific step you are avoiding.',
+      'Shrink that step until you can start it in five minutes.',
+      'Set a short timer and do the step before opening social media.',
+      'Set a date for showing someone a rough version.',
+      'Save a draft and write the first action for your next session.']],
+    [66,'Habits','Make a good habit easier to repeat','James Clear · APB Speakers','U_nzqnXWvSo',[
+      'Pick an existing routine that can remind you to practice.',
+      'Leave your project file ready to open tomorrow.',
+      'Remove one distraction from your practice space for a session.',
+      'Define a minimum practice session for a busy day.',
+      'Review which change helped you start most often. Keep that one.']],
+    [67,'Skills','Practice with a clear purpose','Eduardo Briceño · TED','YKACzIrog24',[
+      'Choose one skill that makes your work more useful to someone else.',
+      'Record your current attempt as a baseline.',
+      'Isolate one weak spot and practice it three ways.',
+      'Ask for feedback on that specific detail.',
+      'Compare a new attempt with your baseline and name one visible improvement.']],
+    [68,'Persistence','Recover after a difficult week','Angela Lee Duckworth · TED','H14bBuluwB8',[
+      'Write down one setback from this month without judging yourself.',
+      'Identify what was within your control and what was outside it.',
+      'Try a different way to work around one obstacle.',
+      'Describe the smallest action that would get you moving again after a missed day.',
+      'Review your first month. Decide which goal deserves another month of effort.']],
+    [69,'Business ideas','Spot a problem you could solve','CrashCourse','iywvlUk2Wfg',[
+      'List three everyday problems you have seen at work or in your community.',
+      'Choose one problem and describe who experiences it most often.',
+      'Ask someone how they deal with it today and listen for the hardest part.',
+      'Sketch a simple service that could help using skills you already have.',
+      'Write one question that tests demand before spending money on the idea.']],
+    [70,'Income','Explore ways to earn from one skill','CrashCourse','Vhz9fGYkYLg',[
+      'Pick a skill you could demonstrate with a short sample.',
+      'Describe one job someone could pay you to do once.',
+      'Imagine how the same customer might use your service every month.',
+      'Compare what you would deliver, how often and to whom for both options.',
+      'Choose one offer to test. Write what a first paying customer would receive.']],
+    [71,'Relationships','Build genuine professional connections','TED · The Way We Work','EtZQT3avFaY',[
+      'List three people or groups you might learn from.',
+      'Find a specific piece of work you appreciate and explain why.',
+      'Offer one useful observation or resource without asking for a job.',
+      'Prepare a short introduction that explains what you do in plain language.',
+      'Choose one contact to stay in touch with and note a natural reason to reconnect.']],
+    [72,'Communication','Explain what you can do clearly','Julian Treasure · TED','eIho2S0ZahI',[
+      'Record yourself explaining your service in 30 seconds.',
+      'Listen for words that someone outside your field might find confusing.',
+      'Replace a technical phrase with a concrete example of the result.',
+      'Practice pausing after your key point and invite a question.',
+      'Ask a listener to repeat what they think you offer. Revise anything unclear.']],
+    [73,'Pricing','Show the value of your work','Casey Brown · TED','PaxNc5-qn6s',[
+      'Describe a task you can make easier, faster or clearer for someone.',
+      'Find a sample that demonstrates that benefit without making an unsupported claim.',
+      'Write a short description of the work included in your fee.',
+      'Practice stating a price in UGX and giving the other person time to reply.',
+      'Draft an answer to someone asking why the work costs that much.']],
+    [74,'Resilience','Learn from a rejected offer','Jia Jiang · TED','-vZXgApsPCQ',[
+      'Write down one reasonable request you hesitate to make.',
+      'Ask a willing peer for a short review of your portfolio.',
+      'Practice responding to a refusal politely and respecting the answer.',
+      'Separate actual feedback from guesses about why someone said no.',
+      'Choose one improvement to test in your next conversation.']],
+    [75,'Negotiation','Ask for better terms','Alex Carter · TED','bB33OBc-U6A',[
+      'Write the terms that matter most to you in a job or freelance project.',
+      'Prepare an open question about what the other person needs.',
+      'Describe a smaller deliverable you could offer for a smaller budget.',
+      'Role-play a conversation about pay, scope and timing.',
+      'Write a summary of the terms both sides would need to confirm.']],
+    [76,'Costs','Know what it costs to do the work','CrashCourse','iXbz1lMNd7I',[
+      'List costs of doing one job, including mobile data, transport or rendering.',
+      'Separate ongoing expenses from costs that happen only with this order.',
+      'Track the hours you spend on a sample, including revisions.',
+      'Identify one optional expense and a way to test the work without buying it.',
+      'Create a private cost checklist to review before your next quote.']],
+    [77,'Profit','Compare income with what you keep','CrashCourse','UWImfFax8Ew',[
+      'Choose a real job or a practice example on paper. Keep hypothetical numbers out of Money.',
+      'Write down the price, actual receipts and any amount still outstanding separately.',
+      'Subtract estimated job costs from the price to estimate the project profit before tax.',
+      'Compare that estimate with the hours required to finish the work.',
+      'Identify one change in scope or process that could leave you more for your time.']],
+    [78,'Saving','Plan for irregular income','TED · Your Money and Your Mind','j-Mys_05D78',[
+      'Name one concrete expense you would like to prepare for.',
+      'Write down when it is due and what you know about the cost in UGX.',
+      'Review the essential costs that must be covered before setting money aside.',
+      'Choose a realistic amount to save if your next payment allows it.',
+      'Decide when you will check the plan again, even if payment arrives late.']],
+    [79,'Wellbeing','Make room for a good life','Robert Waldinger · TED','8KkKuTCFvzI',[
+      'Identify one relationship that matters to you outside your work.',
+      'Make time for a conversation without looking at your phone.',
+      'Notice which part of your work schedule leaves you short of energy.',
+      'Choose a stopping time for one evening and plan a way to rest.',
+      'Write down one part of your life you want to protect as your income grows.']],
+    [80,'Next steps','Build on your first 90 days','Richard St. John · TED','CgNx9Bgac1I',[
+      'Return to your Day 1 description of success. What has changed?',
+      'List the work you actually finished, including a skill you can now demonstrate.',
+      'Compare paid receipts with your goal and note what led to real opportunities.',
+      'Choose one habit to keep, one experiment to stop and one service to develop.',
+      'Write a 30-day goal and schedule the first action for your next challenge.']]
   ]}
 };
+
+// Optional demonstrations use the same practice days and never add a second task.
+export const animationTopics=[
+  {name:'Product animation',day:16,projects:[3,4,5,13,14,15,16],extras:[
+    ['Maya product animation','Pixench','ByqUvIzrJmU'],
+    ['Create a CGI product ad in Maya','CGVISION','FzV6VfwRiZI']
+  ]},
+  {name:'Character animation',day:46,projects:[9,10,11,12,17],extras:[
+    ['Character animation basics','Alex on Story','VdPTjy41_cY'],
+    ['Animate lip sync in Blender','MK Graphics','h0ZVv2_aIEM']
+  ]}
+];
 
 const taskKey=n=>'90da0000-0000-4000-8000-'+String(n).padStart(12,'0');
 export const library=Object.entries(tracks).flatMap(([track,group])=>
