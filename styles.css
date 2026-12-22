@@ -415,6 +415,11 @@ body:has(dialog[open]) #toast{visibility:hidden}
 .animation-topics{display:flex;gap:10px;margin:calc(10px - var(--gap)) 0 var(--gap)}
 .animation-topics a{display:flex;align-items:center;justify-content:center;flex:1;gap:5px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--accent);font-size:15px;font-weight:650;text-align:center}
 .animation-topics a:hover,.animation-topics a[aria-current]{background:#e5f4ed;border-color:var(--accent)}
+.project-links a{background:var(--mint);border-color:transparent}
+.project-links+.animation-topics{margin-top:calc(6px - var(--gap))}
+.shot-plan{margin-top:14px}
+.shot-plan p,.caption-text{margin:10px 0}
+.project-route{border-top:1px solid var(--line);padding-bottom:0;margin-top:10px;color:var(--accent)}
 .extra-videos{margin-top:13px;border-top:1px solid var(--line);padding-top:17px;font-size:15px}
 .extra-videos .study-link:last-child{padding-bottom:4px}
 .sermon-days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:14px 0}

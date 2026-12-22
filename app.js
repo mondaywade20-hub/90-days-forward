@@ -1,7 +1,7 @@
 import {today, offset, monday, distance, inRange, dateObject, id, newPlan, blankDay, totalReceived, validDate,
   expected, weekResults, stages, toggleTask, toCSV, starterPlan, phases, validPlan, maxMoney} from './model.js';
 import {icon} from './icons.js';
-import {tracks,library,addLesson,animationTopics,builds} from './lessons.js';
+import {tracks,library,addLesson,animationTopics,builds,portfolio,posting,projects} from './lessons.js';
 
 const $ = selector => document.querySelector(selector);
 const header = $('#header'), main = $('#app'), dialog = $('#dialog');
@@ -244,7 +244,7 @@ function hero() {
 }
 function taskRow(task, withDate=false) {
   const goal = plan.goals[task.goal];
-  const lesson = find(library,task.id)||find(builds,task.id);
+  const lesson = find(library,task.id)||find(projects,task.id);
   const sub = [withDate ? dateLabel(task.date,{weekday:'short',month:'short',day:'numeric'}) : '',
     goal?.title || ''].filter(Boolean).join(' · ');
   return `<div class="task-row ${task.done?'done':''}">
@@ -310,21 +310,35 @@ function studyToday(){
   return `<section class="card daily-study">${heading('play','Free video lessons',`<span class="badge">Day ${n}</span>`)}
     ${lessons}</section>`;
 }
-function buildPage(uid,link){
-  const item=find(builds,uid)||builds.find(b=>!lessonTask(b)?.done)||builds[0];
-  const task=lessonTask(item),done=builds.filter(b=>lessonTask(b)?.done).length;
-  return pageTitle('Build a project','Follow the video on your computer, then try your own version.',
-    `<a class="link" href="${link('')}">← Evening lessons</a>`)+`
+function buildPage(track,uid,link,selected){
+  const morning=track==='morning';
+  const social=uid==='social'||!!selected?.caption;
+  const list=social?posting.filter(b=>b.track===track):morning?portfolio:builds;
+  const item=selected||list.find(b=>!lessonTask(b)?.done)||list[0];
+  const task=lessonTask(item),done=list.filter(b=>lessonTask(b)?.done).length;
+  const range=b=>social?'From day '+b.day:'Days '+b.day+'–'+(b.day+14);
+  const title=social?'Social media':'Build a project';
+  const sub=social?'Prepare a post with your own work. Nothing is posted automatically.':
+    morning?'Three product ads and three acting scenes for your Blender portfolio.':'Follow the video on your computer, then try your own version.';
+  const listTitle=social?item.tools:morning?'Blender projects':'Evening projects';
+  const note=social?'Replace the example wording with your own results. Keep private files, client details and credentials out of screenshots.':
+    morning?'Use assets and audio you have permission to share. Label personal ads as concept work and credit any models, rigs or music you used.':
+    'Use sample files and fictional client details. The final projects run models locally and may need extra memory and disk space.';
+  const optionLinks=social?['morning','evening'].map(t=>`<a href="${link('social',t)}" ${track===t?'aria-current="page"':''}>${t==='morning'?'Artwork':'AI engineering'}</a>`).join(''):
+    morning?`<a href="${link('headphones')}" ${item.day<46?'aria-current="true"':''}>Product ads</a><a href="${link('acting')}" ${item.day>=46?'aria-current="true"':''}>Character acting</a>`:'';
+  return pageTitle(title,sub,`<a class="link" href="${link('')}">← ${tracks[track].label} lessons</a>`)+`
+    ${optionLinks?`<div class="animation-topics">${optionLinks}</div>`:''}
     <div class="grid learning">
       <section class="card featured">
-        <a class="video-banner evening" href="${item.url}" target="_blank" rel="noopener noreferrer">
+        <a class="video-banner ${track}" href="${item.url}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${esc(item.title)} on YouTube">
           <span>${icon('play',42)}<span>${esc(item.topic)}</span></span>${icon('upRight',20)}
         </a>
         <div class="video-info">
-          <small>Days ${item.day}–${item.day+14} · ${esc(item.tools)}</small>
+          <small>${range(item)} · ${esc(item.tools)}</small>
           <h2>${esc(item.title)}</h2><p>${esc(item.author)} · YouTube</p>
-          <div class="exercise"><b>Build along</b><p>${esc(item.goal)}</p>
-          <br><b>Make it yours</b><p>${esc(item.practice)}</p></div>
+          <div class="exercise"><b>${social?'Plan the post':morning?'Creative brief':'Build along'}</b><p>${esc(item.goal)}</p>
+          ${item.shots?`<details class="shot-plan"><summary>Shot plan · 3 beats</summary>${item.shots.map(s=>`<p>${esc(s)}</p>`).join('')}</details>`:''}
+          <br><b>${social?'Before sharing':morning?'Portfolio delivery':'Make it yours'}</b><p>${esc(item.practice)}</p></div>
           <div class="video-actions">
             <a class="primary" href="${item.url}" target="_blank" rel="noopener noreferrer">Watch video ${icon('upRight',18)}</a>
             ${task?button('edit-task',icon('calendar',17)+dateLabel(task.date),'outline',item.id,'Edit project task'):
@@ -334,16 +348,19 @@ function buildPage(uid,link){
             ${button('finish-lesson',icon('check',17)+(task?.done?'Done · Undo':'Mark complete'),'link',item.id)}
             <a class="link" href="${link(item.day)}">Day ${item.day} lesson ${icon('right',16)}</a>
           </div>
+          ${social?`<div class="extra-videos"><b>Caption idea</b><p class="caption-text">${esc(item.caption)}</p>
+            ${button('copy-caption','Copy caption','link',item.id)}</div>`:''}
+          <a class="study-link project-route" href="${link(social?'build':'social')}">${icon(social?'play':'book',19)}<span>${social?'Build a project':morning?'Share your artwork':'Share your AI projects'}</span>${icon('right',18)}</a>
         </div>
       </section>
       <section class="card playlist">
-        ${heading('moon','Evening projects',`<span class="badge">${done}/${builds.length}</span>`)}
-        ${meter(done,builds.length,'Projects completed')}
-        ${builds.map((b,i)=>`<a class="study-link" href="${link(b.id)}" ${b===item?'aria-current="true"':''}>
+        ${heading(tracks[track].icon,listTitle,`<span class="badge">${done}/${list.length}</span>`)}
+        ${meter(done,list.length,social?'Posting lessons completed':'Projects completed')}
+        ${list.map((b,i)=>`<a class="study-link" href="${link(b.slug||b.id)}" ${b===item?'aria-current="true"':''}>
           <span class="num">${lessonTask(b)?.done?icon('check',16):i+1}</span>
-          <span><small>Days ${b.day}–${b.day+14} · ${esc(b.topic)}</small>${esc(b.title)}</span>${icon('right',18)}</a>`).join('')}
+          <span><small>${range(b)} · ${esc(b.topic)}</small>${esc(b.title)}</span>${icon('right',18)}</a>`).join('')}
       </section>
-    </div><p class="video-note">Use sample files and fictional client details. The final projects run models locally and may need extra memory and disk space.</p>`;
+    </div><p class="video-note">${note}</p>`;
 }
 function learnPage(){
   const [,requested,routeId,selection]=location.hash.split('/');
@@ -360,7 +377,11 @@ function learnPage(){
   const task=lessonTask(item), phase=Math.floor((item.day-1)/30), first=item.day-item.step;
   const done=videos.filter(l=>lessonTask(l)?.done).length;
   const link=(n,t=track)=>'#learn/'+t+'/'+(calendar?routeId+'/':'')+n;
-  if(track==='evening'&&(uid==='build'||find(builds,uid)))return buildPage(uid,link);
+  const hasProjects=track==='morning'||track==='evening';
+  if(hasProjects&&uid){
+    const selected=projects.find(b=>b.track===track&&(b.id===uid||b.slug===uid));
+    if(uid==='build'||uid==='social'||selected)return buildPage(track,uid,link,selected);
+  }
   const focus=track==='morning' && animationTopics.find(t=>t.projects.includes(item.project));
   const shortcuts=track==='morning'?`<div class="animation-topics">${animationTopics.map(t=>
     `<a href="${link(t.day)}" ${focus===t?'aria-current="true"':''}>${t.name} ${icon('right',15)}</a>`).join('')}</div>`:'';
@@ -377,8 +398,11 @@ function learnPage(){
     ${icon(g.icon,21)}<span>${g.label}<small>${g.title}</small></span></a>`).join('');
   const subtitle=faith?'One sermon a day on faith, work and wealth.':track==='morning'?'Advanced Blender · Five days per project.':'Five days per video. A new exercise daily.';
   return pageTitle('Free video lessons',subtitle+(calendar&&start!==plan.start?`<small>Reminder schedule from ${fullDate(start)} · <a class="link" href="#learn/${track}">Use plan dates</a></small>`:''),picker)
-    +`<div class="study-tabs" aria-label="Learning sections">${tabs}</div>${shortcuts}
-    ${track==='evening'?`<div class="animation-topics"><a href="${link('build')}">${icon('play',19)} Build a project · 6 videos ${icon('right',16)}</a></div>`:''}
+    +`<div class="study-tabs" aria-label="Learning sections">${tabs}</div>
+    ${hasProjects?`<div class="animation-topics project-links">
+      <a href="${link('build')}">${icon('play',18)} Build a project ${icon('right',16)}</a>
+      <a href="${link('social')}">${icon('book',18)} Social media ${icon('right',16)}</a></div>`:''}
+    ${shortcuts}
     <div class="grid learning">
       <section class="card featured">
         <a class="video-banner ${track}" href="${item.url}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${esc(item.title)} on YouTube">
@@ -715,11 +739,15 @@ function navigate() {
   window.scrollTo(0,0);
 }
 async function handle(act,v) {
+  if(act==='copy-caption'){
+    try {await navigator.clipboard.writeText(find(posting,v).caption);toast('Caption copied');}
+    catch {toast('Select the caption text and copy it manually.');}
+  }
   if (act==='schedule-lesson'||act==='finish-lesson') {
-    const item=find(library,v)||find(builds,v);
+    const item=find(library,v)||find(projects,v);
     const finish=act==='finish-lesson';
     const reopen=lessonTask(item)?.done;
-    if(find(builds,v)) history.replaceState(null,'',location.hash.replace(/[^/]+$/,item.id));
+    if(find(projects,v)) history.replaceState(null,'',location.hash.replace(/[^/]+$/,item.slug||item.id));
     else if(!location.hash.split('/')[2]?.startsWith('from-')) history.replaceState(null,'','#learn/'+item.track+'/'+item.id);
     await save(p=>{
       addLesson(p,item,today());

@@ -489,6 +489,86 @@ export const builds=[
 ].map(([day,topic,title,author,video,tools,goal,practice])=>({
   day,topic,title,author,tools,goal,practice,track:'evening',id:taskKey(95000+day),url:'https://www.youtube.com/watch?v='+video
 }));
+// Optional portfolio work uses its own stable task IDs, independent of daily practice.
+export const portfolio=[
+  [1,'headphones','Product ad','Headphones · Find the quiet','Derek Elliott','p2iloupX7S8','12 seconds · 16:9',
+    'Sell the feeling of shutting out a noisy commute. Design a pair of headphones for a fictional audio brand.',
+    ['0–3s · Match a pulsing light to street sounds. Track across the ear cushion stitching.',
+     '3–8s · Fold the earcup into place. Drop the noise on contact and sweep a soft highlight over the headband.',
+     '8–12s · Ease into a three-quarter view. Hold the brand name and one line of copy for two seconds.'],
+    'Export a 1920 × 1080 spot, a still of the final frame and a wireframe comparison. Check that the idea reads on mute.'],
+  [16,'drink','Product ad','Citrus soda · First drop','Riley 3D','XeZUdM7Ya6E','9 seconds · 9:16',
+    'Launch a fictional citrus soda with a vertical ad. Make the flavor recognizable before the viewer sees the label.',
+    ['0–2s · Follow a cold droplet down the can. Reflect the citrus color in the metal.',
+     '2–6s · Rotate the can through a splash. Use a citrus slice passing the lens to hide the cut.',
+     '6–9s · Land the can on a wet surface. Hold the label sharp and keep text inside the frame.'],
+    'Render a 1080 × 1920 ad, a cover image and a short simulation breakdown. Preview the label at phone size.'],
+  [31,'skincare','Product ad','Skincare · A slow reveal','RideBlenderl3d studio','tM9bNTyrgX0','15 seconds · 4:5',
+    'Create a premium skincare launch for a fictional studio. Use soft reflections and restrained motion to suggest texture.',
+    ['0–4s · Move a strip of light across an embossed lid. Reveal only part of the name.',
+     '4–10s · Lift the lid on a slow arc. Match the rim of the jar to an overhead view of the cream.',
+     '10–15s · Settle on the full package. Keep the label readable as the reflection fades.'],
+    'Deliver a 1080 × 1350 ad and three stills. Show the lighting setup beside the final render in your case study.'],
+  [46,'acting','Character acting','The message · Silent reaction','Blender Studio','B2exFQW77Xs','8 seconds · Close-up',
+    'A character reads good news, notices someone watching and tries to hide a smile. Tell the story without dialogue.',
+    ['0–2s · Film your own reference. Block a neutral pose, a quick eye movement and the moment the news registers.',
+     '2–5s · Let the smile start on one side. Shift the gaze offscreen before turning the head.',
+     '5–8s · Suppress the grin, then let it slip back. Hold the last expression long enough to read.'],
+    'Export the final shot and a blocking comparison. Ask a viewer what the character was hiding before you explain it.'],
+  [61,'prop','Character acting','The heavy case · Physical comedy','GarageFarm Academy','Nrc6RR_zyWA','10 seconds · Full body',
+    'A confident traveler casually grabs a suitcase that is far heavier than expected. Sell the surprise through balance and timing.',
+    ['0–3s · Stage a relaxed approach and one-handed reach. Match the hand to the handle before switching control.',
+     '3–6s · Keep the case planted as the shoulder strains. Let the character check whether anyone saw.',
+     '6–10s · Widen the stance and lift with both hands. Add a small recovery step and settle.'],
+    'Render a full-body shot plus a side view of the contacts. Check for sliding feet, handle pops and fingers passing through the case.'],
+  [76,'dialogue','Character acting','“I knew that” · Dialogue scene','Mark McKay','htSUzvC3drI','7 seconds · Dialogue',
+    'Record yourself saying “Of course I knew that.” Play a character pretending to understand something they just heard.',
+    ['0–2s · Hold a puzzled expression. Let the eyes search for an answer before the character speaks.',
+     '2–5s · Block the jaw on the stressed syllables. Add a late nod that betrays the bluff.',
+     '5–7s · Break eye contact. Let the smile fade and hold the awkward silence.'],
+    'Export a clean dialogue shot with your own audio and a captioned cut. Credit the rig and put your best acting moment first in the reel.']
+].map(([day,slug,topic,title,author,video,tools,goal,shots,practice])=>({
+  day,slug,topic,title,author,tools,goal,shots,practice,track:'morning',id:taskKey(96000+day),url:'https://www.youtube.com/watch?v='+video
+}));
+
+export const posting=[
+  ['morning',1,'Instagram','Prepare your artwork for Instagram','Marika Boniuk','Dy_po3-cA08',
+    'Lead with a finished render, follow with a lighting comparison and finish with the wireframe. Check the crop and small text on your phone.',
+    'Prepare a three-image carousel. Credit the assets and describe your role.',
+    'How do you show quiet in a still image? For this self-initiated headphone ad, I used [lighting choice]. Swipe to see the setup.'],
+  ['morning',16,'Reels','Edit a vertical product reel','Later','cmnFelpvw7c',
+    'Open with the strongest half-second of your drink ad. Cut from the splash to the Blender viewport, then return to the finished shot.',
+    'Make a vertical reel draft with a cover, short captions and a clear final frame. Check the preview with sound off.',
+    'From a plain cylinder to a citrus soda spot. Here’s how I made [effect] in Blender. Personal concept ad. Which shot caught your eye?'],
+  ['morning',46,'TikTok & Instagram','Share an acting breakdown','Viktor Frankling','Y9q2SLiDzQw',
+    'Show the finished reaction first. Cut to your stepped poses, then play the polished performance beside them at the same speed.',
+    'Prepare a before-and-after clip. Ask viewers what emotion they saw without giving away the scene.',
+    'Can you tell what this character is thinking? I changed [one detail] between the blocking and the final pass. Rig credit: [artist].'],
+  ['morning',76,'ArtStation','Publish a portfolio case study','Vertmode','EDfQJ4XSIQg',
+    'Choose a thumbnail that reads at small size. Place the finished film first, followed by reference, blocking, lighting and credits.',
+    'Draft an ArtStation project page. Name the brief, your role, the tools and one problem you solved.',
+    '[Project name] is a personal Blender study in [skill]. I handled [roles]. The biggest challenge was [problem], so I tried [solution].'],
+  ['evening',1,'GitHub & LinkedIn','Feature a coding project on LinkedIn','Kushal Vijay','xg3Na72y3FI',
+    'Start with your frame counter or quiz. Give the repository a short description, one screenshot and instructions a new user can follow.',
+    'Prepare a LinkedIn project link. Check the preview and test the public link while signed out before sharing.',
+    'I built [tool] in Python to help [audience] do [task]. Try [example input] and check the result here: [public project link].'],
+  ['evening',31,'AI portfolio','Explain a model with real results','Marina Wyss','rQo1vkCe8OE',
+    'Turn your classifier into a short case study. Describe the data, one baseline, a measured result and a failure using fictional examples.',
+    'Draft a LinkedIn post with one readable result chart and a caption explaining what the model still gets wrong.',
+    'My [model] got [actual count] out of [test size] examples right. It missed [example]. Next I’ll test [change].'],
+  ['evening',61,'Demo video','Record your AI assistant in action','Descript','1oRQkTsiBzs',
+    'Record a 30-second demo with a sample client brief. Show the problem, enter one prompt and zoom in on the useful part of the answer.',
+    'Trim pauses, add subtitles and review every frame for private details. Use your preferred screen recorder and editor.',
+    'A client asks for an animation but leaves out the deadline. Watch how my local assistant handles the missing information.'],
+  ['evening',76,'LinkedIn video','Post an AI engineering walkthrough','Raise Your Visibility Online','8_t53p5nzz4',
+    'Prepare a video post about your PDF assistant. Show an answer alongside its source, then show what happens when the source lacks the answer.',
+    'Preview your video, caption and project link on LinkedIn. Check who can see the post and share only when ready.',
+    'Can an assistant answer questions about a 3D brief without guessing? I tested [question] against a sample PDF. Here’s the result and one limitation: [detail].']
+].map(([track,day,topic,title,author,video,goal,practice,caption])=>({
+  day,topic,title,author,goal,practice,caption,track,tools:track==='morning'?'Artwork':'AI engineering',
+  id:taskKey((track==='morning'?97000:98000)+day),url:'https://www.youtube.com/watch?v='+video
+}));
+export const projects=[...builds,...portfolio,...posting];
 export const library=Object.entries(tracks).flatMap(([track,group])=>
   group.items.flatMap(([key,topic,title,author,video,steps],index)=>
     steps.map((practice,step)=>({
@@ -500,7 +580,7 @@ export const library=Object.entries(tracks).flatMap(([track,group])=>
 
 export function addLesson(plan,item,date) {
   if(plan.tasks.some(t=>t.id===item.id)) return;
-  const text=item.tools?'Evening project · '+item.title+' — '+item.practice:
+  const text=item.tools?(item.caption?'Social media':item.shots?'Blender project':'Evening project')+' · '+item.title+' — '+item.practice:
     tracks[item.track].label+' · '+item.topic+' — Day '+item.day+' · '+item.practice;
   plan.tasks.push({id:item.id,text,date,done:'',weekly:false,goal:null});
 }
