@@ -1,5 +1,5 @@
 import {sermons} from './faith.js';
-import {filmStages,originalCoding} from './courses.js';
+import {filmStages,originalCoding,filmGuides} from './courses.js';
 import {engineering} from './engineering.js';
 import {blenderDays} from './blender.js';
 // These keys preserve the IDs of all 90 earlier morning tasks.
@@ -375,6 +375,15 @@ export const films=filmStages.map(([video,author,title,practice],i)=>({
   title,author,practice,topic:['Story & layout','Production','Finishing'][Math.floor(i/6)],
   url:'https://www.youtube.com/watch?v='+video
 }));
+export const guides=filmGuides.map(({course,key,label,author,video,intro,note,steps})=>({
+  course,label,intro,note,
+  items:steps.map(([source,title,watch,actions,practice],i)=>({
+    track:'morning',course,topic:label,author,title,watch,actions,practice,id:taskKey(key+i),day:i+1,
+    start:video?source:0,stop:video?steps[i+1]?.[0]:null,
+    url:'https://www.youtube.com/watch?v='+(video?video+'&t='+source+'s':source)
+  }))
+}));
+export const guidedSteps=guides.flatMap(g=>g.items);
 export const coding=originalCoding.flatMap(([,topic,title,author,video,steps],i)=>
   steps.map((practice,j)=>({
     track:'evening',course:'original',id:taskKey(102001+i*5+j),day:i*5+j+1,
@@ -398,7 +407,8 @@ export const library=Object.entries(tracks).flatMap(([track,group])=>
 
 export function addLesson(plan,item,date) {
   if(plan.tasks.some(t=>t.id===item.id)) return;
-  const text=item.course?(item.course==='film'?'Short film':'Original AI · Day '+item.day)+' · '+item.title+' — '+item.practice:
+  const text=item.actions?item.topic+' · Step '+item.day+' · '+item.title+' — '+item.practice:
+    item.course?(item.course==='film'?'Short film':'Original AI · Day '+item.day)+' · '+item.title+' — '+item.practice:
     item.tools?(item.caption?'Social media':item.shots?'Blender project':'Evening project')+' · '+item.title+' — '+item.practice:
     tracks[item.track].label+' · '+item.topic+' — Day '+item.day+' · '+item.practice;
   plan.tasks.push({id:item.id,text,date,done:'',weekly:false,goal:null});

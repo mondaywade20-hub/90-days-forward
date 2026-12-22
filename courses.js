@@ -1,3 +1,82 @@
+// Keep the example films and the viewer's independent practice briefs distinct.
+// The four-shot links use the chapter starts published by Tech Deep Dive.
+export const filmGuides=[
+  {
+    course:'cat', key:103001, label:'Cat animation', author:'PIXXO 3D',
+    intro:'Three beginner videos. Build the same cat from scratch, then give it a reaction of your own.',
+    note:'This series uses an older version of Blender. Some menus may have moved. Save a new copy of the same file after each part.',
+    steps:[
+      ['32TcsS1rs4E','Model your cat','Follow the modeling demonstration. Pause after each shape and build it in Blender.',[
+        'Start a new file and save it as Cat-01.blend. Make the big head and body shapes before adding details.',
+        'Check the front and side views. Give your cat a distinctive silhouette, such as one folded ear.',
+        'Save the model and a screenshot. Keep this file for the next video.'
+      ],'You can recognize your cat from both the front and side.'],
+      ['gJ1h_BMsrEI','Rig and animate a reaction','Watch how the instructor connects the controls to the cat and sets key poses.',[
+        'Open Cat-01 and save a copy as Cat-02.blend. Follow the rigging steps. Move one control at a time and undo the test pose.',
+        'Animate the cat hearing a tap. At 24 fps, key a resting pose at frame 1, a quick turn at 13 and a curious tilt at 37.',
+        'Hold the tilt through frame 48. Play the two seconds on repeat. Fix any sliding or unexpected stretching.'
+      ],'The cat notices something even with the sound off.'],
+      ['Uu-Hbn6KXSU','Light and render the scene','Follow the materials, lighting and final render in Part 3. Use your animated cat from Part 2.',[
+        'Save as Cat-03.blend. Pick your own coat colors. Place the camera so the eyes and ears stay visible throughout the turn.',
+        'Render frames 1, 13 and 37 as stills. Adjust the light until the eyes read clearly in all three.',
+        'Render frames 1–48 into a fresh folder. Play the result, then add a tap just before the turn and export a video.'
+      ],'Play your two-second reaction on your phone. Check the timing and save one still for your portfolio.']
+    ]
+  },
+  {
+    course:'shots', key:104001, label:'Four-shot film', author:'Tech Deep Dive', video:'oVgoVZDXjAY',
+    intro:'One video in nine chapters. Make a 20-second film with four shots, camera cuts and sound.',
+    note:'Each link starts at the matching chapter. Pause at the next chapter, finish the step in Blender and return here. Keep all four shots in one scene.',
+    steps:[
+      [29,'Plan a tiny story','Watch the shot planning, then choose a goal and a surprise for your own character.',[
+        'Save a new file as Signal.blend. Choose 24 fps and set the frame range to 1–480.',
+        'Try this story or write your own. A tiny courier finds a silent beacon, reaches it, presses a switch and sees a second light answer.',
+        'Draw four panels. Give each one five seconds. Note the starting frames 1, 121, 241 and 361.'
+      ],'You have four drawings that tell the story without words.'],
+      [93,'Build a small set','Follow the simple-shape demonstration. Adapt the room to your own location.',[
+        'Add a floor and a backdrop. Make a path across the floor from the starting point to the switch.',
+        'Use cylinders for the switch and a simple tower for the beacon. Keep the switch separate so it can move.',
+        'Leave space for a small answering light in the distance. Save your scene.'
+      ],'From a wide view, you can see the starting point and the destination.'],
+      [176,'Make your main character','Build a simple character with a clear expression. Keep it easy to move.',[
+        'Shape a rounded box or capsule. Put its pivot at the bottom so it can tip without sinking into the floor.',
+        'Add eyes and one original detail, such as a mail pouch. Parent these parts to the body.',
+        'Move the body and check that all the parts follow. Undo the test move.'
+      ],'You can pose the whole courier by moving one object.'],
+      [263,'Choose colors that tell the story','Follow the material setup. Make the important object stand out.',[
+        'Give the set a quiet color and the courier a contrasting one.',
+        'Pick one bright accent for the switch. Repeat it on the beacon.',
+        'Check the scene at thumbnail size and simplify any distracting surfaces.'
+      ],'You can spot both the courier and the switch in a small preview.'],
+      [319,'Light the reveal','Create a dim opening and a brighter ending using the lighting demonstration.',[
+        'Add a soft area light that leaves the eyes visible. Check the scene in rendered view.',
+        'Place a warm light inside the beacon. Test how it looks on the courier, then start it at zero power.',
+        'Place a second light in the distance for the reply. Test both states and save.'
+      ],'Both the dark and bright versions are readable.'],
+      [396,'Animate the four beats','Pause after each main pose. Keep the movement simple until the timing works.',[
+        'Frames 1–120 show the courier noticing the switch. On 121–240, key the approach with a small hop.',
+        'On 241–360, land on the switch and lower it slightly at contact. Keep the feet or base on the surface.',
+        'Key the beacon from dark to bright just after frame 361. Delay the distant reply until frame 420. Hold the final reaction.'
+      ],'Play all 480 frames. The contact happens before the light comes on.'],
+      [492,'Cut between four cameras','Follow the camera-marker demonstration to change shots automatically.',[
+        'Make four cameras for the wide view, approach, switch close-up and final reveal. Name them in order.',
+        'At frames 1, 121, 241 and 361, bind the matching camera to a timeline marker as shown.',
+        'Play through every cut in camera view. Keep the courier moving in the same screen direction.'
+      ],'Playback changes cameras three times without any manual switching.'],
+      [566,'Render the frames','Follow the image-sequence render so you can resume if a render stops.',[
+        'Set a new output folder, PNG format and frames 1–480. Start with a small test resolution.',
+        'Render one still per camera. Fix clipping, missing lights and any hidden objects before rendering everything.',
+        'Render the animation. Check that the files run in order from frame 1 through 480.'
+      ],'Your folder contains a complete sequence without missing frames.'],
+      [625,'Add sound and export','Use Blender’s Video Sequencer to assemble your frames and create the final MP4.',[
+        'Save your scene first. Open a new Video Editing file, set 24 fps and import the images as one sequence starting at frame 1.',
+        'Record your own click and two soft chimes. Line them up with the switch, the first light and the reply.',
+        'Export frames 1–480 as MPEG-4 with H.264 video and AAC sound. Play the MP4 outside Blender.'
+      ],'Your finished film runs for 20 seconds, with all four shots and audible effects.']
+    ]
+  }
+];
+
 // Original prompts for one optional short film, in five-day production stages.
 export const filmStages=[
   ["xQ9i4pp93Tk","Pixel Bender","Plan a film you can finish","Choose your own idea or try Last Light. A little ring lamp wants a paper flower to open again after sunset. Limit the film to one desk, six shots and 30–45 seconds."],
