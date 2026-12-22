@@ -1,7 +1,7 @@
 import {today, offset, monday, distance, inRange, dateObject, id, newPlan, blankDay, totalReceived, validDate,
   expected, weekResults, stages, toggleTask, toCSV, starterPlan, phases, validPlan, maxMoney} from './model.js';
 import {icon} from './icons.js';
-import {tracks,library,addLesson,animationTopics,builds,earlierBuilds,portfolio,posting,projects,briefForDay} from './lessons.js';
+import {tracks,library,films,coding,addLesson,animationTopics,builds,earlierBuilds,portfolio,posting,projects,briefForDay} from './lessons.js';
 
 const $ = selector => document.querySelector(selector);
 const header = $('#header'), main = $('#app'), dialog = $('#dialog');
@@ -244,7 +244,10 @@ function hero() {
 }
 function taskRow(task, withDate=false) {
   const goal = plan.goals[task.goal];
-  const lesson = find(library,task.id)||find(projects,task.id);
+  let lesson = find(library,task.id)||find(projects,task.id)||find(films,task.id)||find(coding,task.id);
+  // Older evening tasks kept their day ID. Use the saved wording to reopen the original video.
+  if(lesson?.track==='evening'&&!lesson.course&&!lesson.tools&&task.text.endsWith(' · '+coding[lesson.day-1].practice))
+    lesson=coding[lesson.day-1];
   const sub = [withDate ? dateLabel(task.date,{weekday:'short',month:'short',day:'numeric'}) : '',
     goal?.title || ''].filter(Boolean).join(' · ');
   return `<div class="task-row ${task.done?'done':''}">
@@ -310,6 +313,57 @@ function studyToday(){
   return `<section class="card daily-study">${heading('play','Free video lessons',`<span class="badge">Day ${n}</span>`)}
     ${lessons}</section>`;
 }
+function coursePage(track,link,selected){
+  const film=track==='morning';
+  const list=film?films:coding, size=film?1:5;
+  const item=selected||list.find(l=>!lessonTask(l)?.done)||list[0];
+  const index=list.indexOf(item), number=Math.floor(index/size);
+  const task=lessonTask(item), done=list.filter(l=>lessonTask(l)?.done).length;
+  const title=film?'Blender short films':'Original AI lessons';
+  const sub=film?'Make a 30–45 second film in 18 stages. Follow Last Light or tell your own story.':
+    'The original 18 coding videos and 90 exercises, from Python to a local AI assistant.';
+  const href=i=>link(item.course+'/'+(i+1));
+  const range=i=>'Days '+(i*5+1)+'–'+(i*5+5);
+  const label=i=>film?'Stage '+(i+1):'Day '+(i+1);
+  return pageTitle(title,sub,`<a class="link" href="${link('')}">← ${tracks[track].label} lessons</a>`)+`
+    <div class="grid learning">
+      <section class="card featured">
+        <a class="video-banner ${track}" href="${item.url}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${esc(item.title)} on YouTube">
+          <span>${icon('play',42)}<span>${esc(item.topic)}</span></span>${icon('upRight',20)}
+        </a>
+        <div class="video-info">
+          <small>${range(number)} · ${film?'Stage':'Video'} ${number+1} of 18</small>
+          <h2>${esc(item.title)}</h2><p>${esc(item.author)} · YouTube</p>
+          ${film?'':`<div class="course-days">${list.slice(number*5,number*5+5).map(l=>
+            `<a href="${href(l.day-1)}" ${l===item?'aria-current="step"':''}>Day ${l.day}${lessonTask(l)?.done?' ✓':''}</a>`).join('')}</div>`}
+          <div class="exercise"><b>${film?'Film assignment':'Day '+item.day+' practice'}</b><p>${esc(item.practice)}</p></div>
+          <div class="video-actions">
+            <a class="primary" href="${item.url}" target="_blank" rel="noopener noreferrer">Watch video ${icon('upRight',18)}</a>
+            ${task?button('edit-task',icon('calendar',17)+dateLabel(task.date),'outline',task.id,'Edit lesson task'):
+              button('schedule-lesson',icon('plus',18)+'Add to Today','soft',item.id)}
+          </div>
+          <div class="video-foot">
+            ${button('finish-lesson',icon('check',17)+(task?.done?'Done · Undo':'Mark complete'),'link',item.id)}
+            ${index<list.length-1?`<a class="link" href="${href(index+1)}">Next ${film?'stage':'day'} ${icon('right',16)}</a>`:''}
+          </div>
+          <div class="video-foot">
+            ${index?`<a class="link" href="${href(index-1)}">${icon('left',16)} ${label(index-1)}</a>`:''}
+            <a class="link" href="${link(film?'social':'original-projects')}">${film?'Share your artwork':'Original projects'} ${icon('right',16)}</a>
+          </div>
+        </div>
+      </section>
+      <section class="card playlist">
+        ${heading(film?'play':'book',film?'Film stages':'Coding videos',`<span class="badge">${done}/${list.length}</span>`)}
+        ${meter(done,list.length,film?'Stages completed':'Exercises completed')}
+        ${list.filter((l,i)=>i%size===0).map((l,i)=>{
+          const block=list.slice(i*size,(i+1)*size), next=block.findIndex(d=>!lessonTask(d)?.done);
+          const count=block.filter(d=>lessonTask(d)?.done).length;
+          return `<a class="study-link" href="${href(i*size+Math.max(0,next))}" ${number===i?'aria-current="true"':''}>
+            <span class="num">${next<0?icon('check',16):i+1}</span><span><small>${range(i)} · ${film?l.topic:count+'/5 done'}</small>${esc(l.title)}</span>${icon('right',18)}</a>`;
+        }).join('')}
+      </section>
+    </div><p class="video-note">This optional course tracks its own progress. ${film?'Use original designs and sound or assets you have permission to share.':'Use fictional data and local models for practice.'}</p>`;
+}
 function buildPage(track,uid,link,selected,dayNumber){
   const morning=track==='morning';
   const social=uid==='social'||!!selected?.caption;
@@ -321,7 +375,7 @@ function buildPage(track,uid,link,selected,dayNumber){
   const returnDay=current===item?dayNumber:item.day;
   const task=lessonTask(item),done=list.filter(b=>lessonTask(b)?.done).length;
   const range=b=>earlier?'Optional':social?'From day '+b.day:'Days '+b.day+'–'+(b.day+14);
-  const title=social?'Social media':earlier?'Earlier tutorials':'Build a project';
+  const title=social?'Social media':earlier?'Original coding projects':'Build a project';
   const sub=social?'Prepare a post with your own work. Nothing is posted automatically.':
     earlier?'Your original coding tutorials have separate progress.':
     morning?'Three product ads and three acting scenes for your Blender portfolio.':'Six tools for an animation studio. Build one over 15 evenings.';
@@ -358,7 +412,7 @@ function buildPage(track,uid,link,selected,dayNumber){
             ${days.map(d=>`<a class="study-link" href="${link(d.day)}" ${d.day===returnDay?'aria-current="date"':''}><span><small>Day ${d.day}</small>${esc(d.title)}</span>${icon(lessonTask(d)?.done?'check':'play',18)}</a>`).join('')}</details>`:''}
           ${social?`<div class="extra-videos"><b>Caption idea</b><p class="caption-text">${esc(item.caption)}</p>
             ${button('copy-caption','Copy caption','link',item.id)}</div>`:''}
-          ${earlier?`<a class="study-link" href="${link('build')}">Current portfolio projects ${icon('right',18)}</a>`:''}
+          ${earlier?`<a class="study-link" href="${link('original')}">Original AI lessons ${icon('right',18)}</a><a class="study-link" href="${link('build')}">Current portfolio projects ${icon('right',18)}</a>`:''}
           <a class="study-link project-route" href="${link(social?'build':'social')}">${icon(social?'play':'book',19)}<span>${social?'Build a project':morning?'Share your artwork':'Share your AI projects'}</span>${icon('right',18)}</a>
         </div>
       </section>
@@ -391,7 +445,12 @@ function learnPage(){
   const link=(n,t=track)=>'#learn/'+t+'/'+(calendar?routeId+'/':'')+n;
   const hasProjects=track==='morning'||track==='evening';
   if(hasProjects&&uid){
-    const selected=projects.find(b=>b.track===track&&(b.id===uid||b.slug===uid));
+    const course=track==='morning'?films:coding;
+    const lesson=find(course,uid);
+    if(uid===course[0].course||lesson)
+      return coursePage(track,link,lesson||course[requestedDay-1]);
+    const selected=track==='evening'&&uid==='original-projects'?earlierBuilds[0]:
+      projects.find(b=>b.track===track&&(b.id===uid||b.slug===uid));
     if(uid==='build'||uid==='social'||selected)return buildPage(track,uid,link,selected,courseDay);
   }
   const brief=briefForDay(item.day,track);
@@ -414,7 +473,11 @@ function learnPage(){
     +`<div class="study-tabs" aria-label="Learning sections">${tabs}</div>
     ${hasProjects?`<div class="animation-topics project-links">
       <a href="${link(brief?'build/'+item.day:'build')}">${icon('play',18)} Build a project ${icon('right',16)}</a>
-      <a href="${link('social')}">${icon('book',18)} Social media ${icon('right',16)}</a></div>`:''}
+      <a href="${link('social')}">${icon('book',18)} Social media ${icon('right',16)}</a>
+      ${track==='morning'?`<a class="film-link" href="${link('film')}">${icon('play',18)} Short films ${icon('right',16)}</a>`:
+        `<a href="${link('original')}">Original AI lessons ${icon('right',16)}</a>
+        <a href="${link('original-projects')}">Original projects ${icon('right',16)}</a>`}
+      </div>`:''}
     ${shortcuts}
     <div class="grid learning">
       <section class="card featured">
@@ -764,10 +827,16 @@ async function handle(act,v) {
     catch {toast('Select the caption text and copy it manually.');}
   }
   if (act==='schedule-lesson'||act==='finish-lesson') {
-    const item=find(library,v)||find(projects,v);
+    const item=find(library,v)||find(projects,v)||find(films,v)||find(coding,v);
     const finish=act==='finish-lesson';
     const reopen=lessonTask(item)?.done;
-    if(item.shots||item.example){
+    if(item.course){
+      const parts=location.hash.split('/');
+      const i=parts[2]?.startsWith('from-')?3:2;
+      const n=item.course==='film'?films.indexOf(item)+1:item.day;
+      history.replaceState(null,'',[...parts.slice(0,i),item.course,n].join('/'));
+    }
+    else if(item.shots||item.example){
       const parts=location.hash.split('/');
       const i=parts[2]?.startsWith('from-')?3:2;
       parts[i]=item.slug||item.id;

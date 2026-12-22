@@ -1,4 +1,5 @@
 import {sermons} from './faith.js';
+import {filmStages,originalCoding} from './courses.js';
 import {engineering} from './engineering.js';
 import {blenderDays} from './blender.js';
 // These keys preserve the IDs of all 90 earlier morning tasks.
@@ -368,6 +369,18 @@ export const posting=[
   day,topic,title,author,goal,practice,caption,track,tools:track==='morning'?'Artwork':'AI engineering',
   id:taskKey((track==='morning'?97000:98000)+day),url:'https://www.youtube.com/watch?v='+video
 }));
+// Separate IDs prevent the optional courses from completing daily portfolio work.
+export const films=filmStages.map(([video,author,title,practice],i)=>({
+  track:'morning',course:'film',id:taskKey(101001+i),day:i*5+1,
+  title,author,practice,topic:['Story & layout','Production','Finishing'][Math.floor(i/6)],
+  url:'https://www.youtube.com/watch?v='+video
+}));
+export const coding=originalCoding.flatMap(([,topic,title,author,video,steps],i)=>
+  steps.map((practice,j)=>({
+    track:'evening',course:'original',id:taskKey(102001+i*5+j),day:i*5+j+1,
+    title,topic,author,practice,url:'https://www.youtube.com/watch?v='+video
+  }))
+);
 export const projects=[...builds,...portfolio,...posting,...earlierBuilds];
 export const briefForDay=(day,track='morning')=>{
   const list=track==='morning'?portfolio:track==='evening'?builds:[];
@@ -385,7 +398,8 @@ export const library=Object.entries(tracks).flatMap(([track,group])=>
 
 export function addLesson(plan,item,date) {
   if(plan.tasks.some(t=>t.id===item.id)) return;
-  const text=item.tools?(item.caption?'Social media':item.shots?'Blender project':'Evening project')+' · '+item.title+' — '+item.practice:
+  const text=item.course?(item.course==='film'?'Short film':'Original AI · Day '+item.day)+' · '+item.title+' — '+item.practice:
+    item.tools?(item.caption?'Social media':item.shots?'Blender project':'Evening project')+' · '+item.title+' — '+item.practice:
     tracks[item.track].label+' · '+item.topic+' — Day '+item.day+' · '+item.practice;
   plan.tasks.push({id:item.id,text,date,done:'',weekly:false,goal:null});
 }
