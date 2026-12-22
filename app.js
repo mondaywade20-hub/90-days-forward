@@ -375,7 +375,7 @@ function learnPage(){
   </div>`;
   const tabs=Object.entries(tracks).map(([k,g])=>`<a href="${link(item.day,k)}" ${k===track?'aria-current="page"':''}>
     ${icon(g.icon,21)}<span>${g.label}<small>${g.title}</small></span></a>`).join('');
-  const subtitle=faith?'One sermon a day on faith, work and wealth.':'Five days per video. A new exercise daily.';
+  const subtitle=faith?'One sermon a day on faith, work and wealth.':track==='morning'?'Advanced Blender · Five days per project.':'Five days per video. A new exercise daily.';
   return pageTitle('Free video lessons',subtitle+(calendar&&start!==plan.start?`<small>Reminder schedule from ${fullDate(start)} · <a class="link" href="#learn/${track}">Use plan dates</a></small>`:''),picker)
     +`<div class="study-tabs" aria-label="Learning sections">${tabs}</div>${shortcuts}
     ${track==='evening'?`<div class="animation-topics"><a href="${link('build')}">${icon('play',19)} Build a project · 6 videos ${icon('right',16)}</a></div>`:''}
@@ -420,7 +420,7 @@ function learnPage(){
         }).join('')}
       </section>
     </div>
-    <p class="video-note">Watch free on YouTube. ${faith?'These messages share the speakers’ religious views. No donation is required or guarantees income.':track==='earn'||track==='life'?'Earnings depend on the work you secure. Only logged payments count as income.':track==='morning'?'Maya may require a license. You can practice the same motion in Blender.':'Take longer videos in sections. Some creators use paid tools. You can follow the exercises with local models and sample data.'}</p>`;
+    <p class="video-note">Watch free on YouTube. ${faith?'These messages share the speakers’ religious views. No donation is required or guarantees income.':track==='earn'||track==='life'?'Earnings depend on the work you secure. Only logged payments count as income.':track==='morning'?'Watch long tutorials in sections. Blender menus and add-ons may vary by version. Use your own models or assets you have permission to use.':'Take longer videos in sections. Some creators use paid tools. You can follow the exercises with local models and sample data.'}</p>`;
 }
 
 function pageTitle(title,subtitle,buttons='') {

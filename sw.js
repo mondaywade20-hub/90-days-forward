@@ -1,7 +1,7 @@
 // Only store this application's public assets. Never cache OAuth, database or other projects' responses.
 const base = self.registration.scope;
 const prefix = '90days:'+base+':';
-const cacheName = prefix+'4b7b6d0f16de96';
+const cacheName = prefix+'06a19253c7dac5';
 const shell = ["","model.js","icons.js","lessons.js","faith.js","mark.svg","hills.svg","empty.svg","icon-192.png","icon-512.png","dm-sans.woff2","index.html","app.js","styles.css","manifest.webmanifest","google.js"].map(name=>new URL(name,base).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(cacheName);

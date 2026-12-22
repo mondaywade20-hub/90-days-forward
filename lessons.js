@@ -2,97 +2,97 @@ import {sermons} from './faith.js';
 // Each project has a permanent key, a public creator video and five daily exercises.
 // Keep keys stable so existing lesson tasks always open the right project.
 export const tracks = {
-  morning:{label:'Morning',title:'3D animation',icon:'sun',items:[
-    [1,'Blender','Your first keyframes','Ryan King Art','CBJp82tlR3M',[
-      'Set a start and end position for a cube. Play back its first move.',
-      'Add a turn on frame 12. Scrub through the motion and change the angle.',
-      'Move the last key earlier, then later. Save the faster and slower versions.',
-      'Animate a second cube following the first with a four-frame delay.',
-      'Make a three-second preview and note one place where the timing feels off.']],
-    [3,'Blender','Control speed in the Graph Editor','Ryan King Art','sc64wS-gukU',[
-      'Open the cube animation and find its location curves in the Graph Editor.',
-      'Make one move linear and compare it with the original easing.',
-      'Adjust a handle so the cube accelerates gently and stops quickly.',
-      'Add a small overshoot before the cube settles. Check it at normal speed.',
-      'Turn your best move into a clean sliding reveal for a fictional product.']],
-    [19,'Blender','Build a product turntable','Ryan King Art','nV01x1bOqrg',[
-      'Choose a simple product shape for sample one. Place its pivot at the center.',
-      'Create a full rotation around the vertical axis.',
-      'Choose a camera angle that clearly shows the outline and label.',
-      'Match the start and end speeds. Remove any repeated frame at the seam.',
-      'Export a short turntable preview and check the loop twice on your phone.']],
-    [5,'Blender','Create a product animation','Derek Elliott','xmwZZQbA7uo',[
-      'Sketch three views of a second product for a five-second reveal.',
-      'Block the product entrance with the simplest shapes you can use.',
-      'Time a rotation to show the most interesting detail.',
-      'Add a final pose with room for a logo. Keep it readable for a full second.',
-      'Render a low-resolution preview of sample two. Watch it without sound.']],
+  morning:{label:'Morning',title:'Advanced Blender',icon:'sun',items:[
+    [1,'Blender','Direct a product commercial','The Blenderender','z4PKYW6DnKw',[
+      'Plan a six-second watch ad at 24 fps. Block a close-up, a moving detail and a final wide shot using simple shapes.',
+      'Separate camera travel from aim using two empties. Check that the dial stays readable through the move.',
+      'Shape the speed curves so the camera settles as the product turns. Remove any dead frames between shots.',
+      'Create contrasting metal and glass materials. Move a large reflection across the case without hiding the dial.',
+      'Cut the three shots to a scratch soundtrack. Export a low-resolution preview and mark any awkward transitions.']],
+    [3,'Blender','Animate a watch with moving reflections','Motion Nations','qz4c7lLsRKE',[
+      'Use your own watch model or a simple case, dial and hands. Set the hand pivots at the center of the dial.',
+      'Animate the hands and case on separate controls. Keep the second hand moving consistently across cuts.',
+      'Light the bevels with strip-shaped area lights. Test how far the reflections travel as the case rotates.',
+      'Pull focus from the bezel to the dial. Check the engraved details at your final output size.',
+      'Render the strongest two seconds and replace the corresponding placeholder in your first ad.']],
+    [19,'Blender','Choreograph an exploded product view','Snowfall3D','uuQa9iGHju4',[
+      'Separate the glass, hands, dial and case. Save their assembled transforms before moving any parts.',
+      'Space the layers along a shared axis. Check that the camera can see the gaps without losing the watch silhouette.',
+      'Stagger the release of each layer by a few frames and offset the rotation from the translation.',
+      'Animate the return to the saved transforms. Check the closing motion frame by frame for intersections.',
+      'Insert the assembly shot into your watch commercial. Hold on the finished watch long enough to read the dial.']],
+    [5,'Blender','Cut a cinematic beverage ad','JOVAUGHN','W7NL38KPrPE',[
+      'Design a fictional drink label for sample two. Sketch a macro opening, a fast rotation and a final product shot.',
+      'Wrap the label around a can and place the seam out of view. Check the artwork at close range.',
+      'Animate the can rotating into frame. Cut to the second camera while the motion is fastest.',
+      'Match the direction of the highlights across the cut. Reserve a few frames for a splash behind the can.',
+      'Export a draft in portrait format. Check the product name and motion on your phone.']],
     [20,'Blender','Light both portfolio shots','Digitalist','ZYk3OOf-gBk',[
       'Place a large key light on sample one and render a still.',
       'Create a highlight that reveals the edge of the product.',
       'Light sample two so the product stands out from the background.',
       'Check both clips for flicker, distracting reflections and dark labels.',
       'Render both samples at final quality. Keep smaller versions for sharing.']],
-    [2,'Maya','Timing and the timeline','Maya Learning Channel','BbeiG1YmmDc',[
-      'Find the Maya timeline and set a scene to 24 frames per second. You can mirror these exercises in Blender.',
-      'Animate a sphere from one position to another over 24 frames.',
-      'Try the same move in 12 frames. Compare how heavy the sphere feels.',
-      'Rebuild the entrance from one of your Blender samples using key poses.',
-      'Review the two finished samples and save the best version of each.']],
-    [4,'Maya','Animate a bouncing ball','3D Tutorials by Alan Balodi','pbQO2yay-YY',[
-      'Block the first drop and mark the frame where the ball hits the ground.',
-      'Add three bounces. Lower the peak after each impact.',
-      'Shorten the time in the air on each successive bounce.',
-      'Add horizontal movement and check that the path forms clear arcs.',
-      'Compare a rubber ball and a heavy ball in one short preview.']],
-    [21,'Maya','Refine timing and spacing','Maya Learning Channel','0lOZNFOIml0',[
-      'Inspect the bounce curve and mark the peaks and contacts.',
-      'Sharpen the change of direction at each impact.',
-      'Soften the top of each arc. Compare two different amounts of hang time.',
-      'Remove unwanted pauses and check the last small bounce frame by frame.',
-      'Save a before-and-after clip and describe the difference in one sentence.']],
-    [22,'Maya','Pose a believable action','Bossycat AI Studio','7CBcvu8HLEQ',[
-      'Record a short reference of yourself reaching for an object.',
-      'Block the starting pose and the moment the hand makes contact.',
-      'Add an anticipation pose before the reach begins.',
-      'Shift the hips to keep the character balanced over the feet.',
-      'Preview the reach in silhouette and adjust unclear poses.']],
-    [6,'Maya','Build a character walk cycle','Game Dev Academy','_8B7XYsJB6c',[
-      'Use a practice rig to block the two opposite foot contacts.',
-      'Add the passing pose and match the stride length.',
-      'Set the high and low hip positions during each step.',
-      'Counter the leg motion with the arms and shoulders.',
-      'Loop the walk several times. Fix any foot sliding or pops.']],
-    [23,'Maya','Show weight in a lift','zinteractive','0K39ts-AyoA',[
-      'Sketch the poses for lifting an imaginary heavy box.',
-      'Block the crouch and hand contact before the box moves.',
-      'Let the body start the lift slightly before the box leaves the floor.',
-      'Add a settling pose and a small recovery motion.',
-      'Compare the heavy lift with a lighter version and save the stronger take.']],
-    [24,'Maya','Prepare a client preview','Escape Studios','1t1ke0qk5Cc',[
-      'Choose your clearest movement study for a review clip.',
-      'Set the preview range and hide controls that obscure the action.',
-      'Export a playblast and inspect the pacing at full speed.',
-      'Make one revision based on feedback or your own review notes.',
-      'Export a clearly named second version and keep the original for comparison.']],
-    [25,'Maya','Direct a moving camera','Creative Tap','4FBajZ0qbAI',[
-      'Plan a product shot with a clear starting frame and ending frame.',
-      'Key a short camera push toward a product detail.',
-      'Adjust framing to keep the important feature visible throughout.',
-      'Smooth the start and stop of the move.',
-      'Export a preview in portrait framing for a social media pitch.']],
+    [2,'Blender','Simulate a splash around the can','Malin.mp4','gcDzDJRkCxk',[
+      'Work in a copy of your beverage scene. Set up a small liquid domain, a flow object and a collision proxy for the can.',
+      'Bake a short low-resolution test. Inspect the splash silhouette from the final camera before increasing detail.',
+      'Time the impact to the rotation of the can. Keep the center of the label clear as the liquid rises.',
+      'Generate the liquid mesh. Test the highlights and transparency against your background on three key frames.',
+      'Render the splash cut and export both finished commercials. Keep lightweight versions for sending to potential clients.']],
+    [4,'Blender','Retarget a Mixamo clip to a custom rig','Learn to become an Animator','hHWQlDTn4zc',[
+      'Import a Mixamo motion as FBX and bring in your target character. Save a copy with both armatures visible.',
+      'Compare scale, forward axis and rest poses. Align the shoulders and hands before transferring motion.',
+      'Map the hips, spine, head and limbs from source to target. Verify left and right using an asymmetric pose.',
+      'Retarget a short range. Check the pelvis height, elbow direction and wrists against the original motion.',
+      'Bake the result to a new action and preview it without the source rig driving it. Save a side-by-side comparison.']],
+    [21,'Blender','Transfer motion to Rigify with Rokoko','MK Graphics','_qHfUAniTM0',[
+      'Prepare a Rigify character and a Mixamo walk. Check which controls drive the arms and legs on your rig.',
+      'In the Rokoko retargeting panel, choose the Mixamo source and Rigify target. Review the proposed bone mapping.',
+      'Transfer the walk and compare the stride length with the source. Correct mismatches before polishing.',
+      'Mark heel strikes and toe lifts. Correct the foot positions during planted frames and check the knees for pops.',
+      'Save the cleaned action under a new name. Play it on a floor grid and compare the feet with the first pass.']],
+    [22,'Blender','Blend Mixamo actions in the NLA Editor','MK Graphics','ywhRUWOq_Aw',[
+      'Prepare idle, walk and stop actions on the same character. Keep an untouched copy of each action.',
+      'Place the actions as strips in the NLA Editor. Trim them at compatible poses and mark the planted foot.',
+      'Blend the idle into the first step. Adjust strip influence so the hips move before the foot lifts.',
+      'Check root travel across the stop. Remove any backward jump and keep the supporting foot still.',
+      'Export an eight-second preview. Watch the shoulder line and feet through both transitions at half speed.']],
+    [6,'Blender','Block a character acting shot','Blender Studio','zhktftWbumE',[
+      'Record two takes of an original line where confidence turns into doubt. Pick the take with the clearest change of thought.',
+      'Frame a rigged character in a medium close-up. Mark the pause, the change of thought and the final response.',
+      'Use stepped keys to block the main poses. Make each pose readable with the face controls hidden.',
+      'Have the eyes find the new target before the head follows. Delay the shoulders and test the timing without sound.',
+      'Add a moving hold to the last pose. Play the shot muted and ask someone to describe the change in emotion.']],
+    [23,'Blender','Act with the eyes and sync dialogue','Alex on Story','Q-3mhNQz5Q0',[
+      'Use the recorded line from your acting shot. Mark the strongest vowel sounds and the closed-mouth consonants.',
+      'Block the jaw and lip shapes around those accents. Let neighboring sounds share shapes where the speech is fast.',
+      'Animate a change of gaze and place a blink at a change of thought. Compare a take with no blink.',
+      'Offset the brows and mouth corners slightly to test an asymmetric expression. Keep the emotion readable in close-up.',
+      'Preview the shot with sound at normal speed. Fix drifting mouth closures and remove distracting eye movements.']],
+    [24,'Blender','Stage a full-body performance','Alex on Story','qTe80olHYSg',[
+      'Film a reference for stepping back in surprise and recovering balance. Identify which foot carries the weight.',
+      'Block the anticipation, recoil and recovery. Place the hips over the supporting foot before changing support.',
+      'Track the head and hand arcs. Add a delayed arm reaction that helps the character regain balance.',
+      'Convert the blocking to smooth curves. Protect the foot contacts and remove any knee snaps.',
+      'Cut between your close-up and full-body shot on the reaction. Export a short acting scene for your reel.']],
+    [25,'Blender','Unveil a product with cloth simulation','MediaWay','HCiGDcSzrG8',[
+      'Build a simplified collision mesh for your product. Drape a subdivided cloth over it in a separate test scene.',
+      'Pin one edge to a moving control and key a pull that clears the frame without crossing the camera.',
+      'Test collision distance and cloth quality on a short cache. Check thin edges for clipping.',
+      'Time the camera move to reveal the product as the cloth lifts. Bake the final motion once the timing works.',
+      'Render a short alternate opening for one of your ads and compare it with the original cut.']],
     [26,'Blender','Design a seamless loop','Ducky 3D','9Fvw8HlWHpo',[
       'Choose one moving shape for a repeating five-second animation.',
       'Block the loop and align its end state with the first frame.',
       'Offset a second shape so the pattern feels continuous.',
       'Test the seam at half speed. Remove accidental duplicate frames.',
       'Export a loop that could run behind a product or a short headline.']],
-    [27,'Blender','Animate a logo reveal','CG Cookie','qMmxtQxdjlM',[
-      'Draw a simple original mark for a fictional brand.',
-      'Separate it into shapes that can animate independently.',
-      'Stagger the shapes so the eye follows a clear order.',
-      'Settle into a clean final frame and hold the mark long enough to read.',
-      'Attach the reveal to your portfolio product clip as an end card.']],
+    [27,'Blender','Build a Geometry Nodes logo reveal','Sina Sinaie','X1c31MQ3fWU',[
+      'Create an original logo mesh and place it in a clean end frame for your product commercial.',
+      'Use a distance field to control which parts of the logo appear. Animate the position of the reveal control.',
+      'Break up the edge with noise. Compare large and small patterns while keeping the final letters legible.',
+      'Expose timing and scale as node group inputs. Test the effect on a second shape.',
+      'Render the reveal and attach it to the product ad. Hold the finished mark for a full second.']],
     [28,'Blender','Improve the camera work','CG Boost','COwENnPwWJ8',[
       'Review the first product clip and identify a detail worth a close-up.',
       'Block a new camera move that reveals the detail.',
@@ -448,13 +448,21 @@ export const tracks = {
 
 // Optional demonstrations use the same practice days and never add a second task.
 export const animationTopics=[
-  {name:'Product animation',day:16,projects:[3,4,5,13,14,15,16],extras:[
-    ['Maya product animation','Pixench','ByqUvIzrJmU'],
-    ['Create a CGI product ad in Maya','CGVISION','FzV6VfwRiZI']
+  {name:'Product animation',day:1,projects:[1,2,3,4,5,16,18],extras:[
+    ['Direct a sunglasses commercial','OnlyRJ','BS7MK5nqNrw'],
+    ['Animate a phone ad to music','Derek Elliott','lZPedlX6CMw']
   ]},
-  {name:'Character animation',day:46,projects:[9,10,11,12,17],extras:[
-    ['Character animation basics','Alex on Story','VdPTjy41_cY'],
-    ['Animate lip sync in Blender','MK Graphics','h0ZVv2_aIEM']
+  {name:'Mixamo retargeting',day:31,projects:[7,8,9],extras:[
+    ['Retargeting and IK controls','Rokoko','PHrqv20yyK4'],
+    ['Combine multiple actions in the NLA Editor','What Make Art','0Yz4eFFeaeA']
+  ]},
+  {name:'Character acting',day:46,projects:[10,11,12,17],extras:[
+    ['Animate lip sync in pose mode','MK Graphics','h0ZVv2_aIEM'],
+    ['Overlap, follow-through and overshoot','Pierrick Picaut','T5R4GT-cuz4']
+  ]},
+  {name:'Simulations & VFX',day:26,projects:[6,13,14,15],extras:[
+    ['Build condensation with Geometry Nodes','Riley 3D','V-IBvaSGm8o'],
+    ['Create a disintegration effect','Chong 3D','Hn6G_iUW6lk']
   ]}
 ];
 
