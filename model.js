@@ -57,8 +57,8 @@ export function starterPlan(start) {
       steps: ['Write a clear animation offer', 'Aim to land one small paid project', 'Improve my offer and propose a follow-up project']}
   ];
   const actions = [
-    [1, 0, 'Choose two Blender samples to polish'], [5, 0, 'Polish the first Blender sample'],
-    [10, 0, 'Finish and render the second sample'], [15, 2, 'Write a short animation offer'],
+    [1, 0, 'Plan the headphone and soda commercials'], [15, 0, 'Finish the headphone commercial'],
+    [30, 0, 'Export the soda commercial and package both samples'], [15, 2, 'Write a short animation offer'],
     [19, 1, 'List five potential clients'], [23, 1, 'Contact three potential clients'],
     [28, 1, 'Contact two more potential clients'], [31, 1, 'Follow up with the first three prospects'],
     [38, 1, 'Follow up with the other two prospects'], [45, 2, 'Send a quote for a small paid animation'],

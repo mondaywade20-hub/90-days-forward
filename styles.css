@@ -418,6 +418,10 @@ body:has(dialog[open]) #toast{visibility:hidden}
 .project-links a{background:var(--mint);border-color:transparent}
 .project-links+.animation-topics{margin-top:calc(6px - var(--gap))}
 .shot-plan{margin-top:14px}
+.brief-link{display:inline-flex;align-items:center;gap:4px;color:var(--accent)}
+.brief-link:hover{text-decoration:underline}
+.day-lessons{border-top:1px solid var(--line);padding-top:14px}
+.day-lessons summary{min-height:32px}
 .shot-plan p,.caption-text{margin:10px 0}
 .project-route{border-top:1px solid var(--line);padding-bottom:0;margin-top:10px;color:var(--accent)}
 .extra-videos{margin-top:13px;border-top:1px solid var(--line);padding-top:17px;font-size:15px}
