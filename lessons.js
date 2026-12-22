@@ -1,4 +1,5 @@
 import {sermons} from './faith.js';
+import {engineering} from './engineering.js';
 import {blenderDays} from './blender.js';
 // These keys preserve the IDs of all 90 earlier morning tasks.
 const morningKeys=[1,3,19,5,20,2,4,21,22,6,23,24,25,26,27,28,29,30];
@@ -8,116 +9,13 @@ export const tracks = {
     const base=morningKeys[Math.floor(i/5)], part=i%5;
     return [part?base*100+part:base,'Blender',title,author,video,[practice]];
   })},
-  evening:{label:'Evening',title:'AI engineering',icon:'moon',items:[
-    [31,'Python','Functions and variables','CS50','JP7ITIXGpHk',[
-      'Run a Python program that prints the title of your first animation.',
-      'Ask for a project name and duration with input(). Print a short project summary.',
-      'Convert seconds to frames using a frame rate of 24.',
-      'Write a function that accepts seconds and frame rate as arguments.',
-      'Try three durations and compare the result with your animation timeline.']],
-    [32,'Python','Make decisions in code','CS50','_b6NgY_pMdw',[
-      'Write a condition that rejects a negative clip length.',
-      'Classify an animation as short or long using its duration.',
-      'Add an option for square, portrait or landscape delivery.',
-      'Use two conditions to flag a brief that lacks a deadline or budget.',
-      'Run five fictional briefs through your checks and note what failed.']],
-    [33,'Python','Process a batch of briefs','CS50','-7xg8pGcP6w',[
-      'Create a list of fictional animation requests and loop through them.',
-      'Store the title, duration and format of a request in a dictionary.',
-      'Calculate the total frames for a list of projects.',
-      'Filter the requests to show only ones that need clarification.',
-      'Write a function that summarizes ten briefs without repeating code.']],
-    [34,'Python','Save and reload project data','CS50','KD-Yoel6EVQ',[
-      'Write a project summary to a local text file.',
-      'Create a small CSV of invented client requests.',
-      'Read each row by column name and check the types.',
-      'Write incomplete requests to a second CSV for review.',
-      'Close and restart the program. Confirm it reproduces the same report.']],
-    [35,'Testing','Test your Python functions','CS50','tIrcxwLqzjQ',[
-      'Separate the frame calculator from the input prompts.',
-      'Write an assertion for a five-second clip at 24 fps.',
-      'Add tests for zero duration, a missing field and an invalid format.',
-      'Run your tests with pytest and fix one failure.',
-      'Refactor a repeated calculation and rerun the test suite.']],
-    [36,'Git','Version your first project','freeCodeCamp.org','RGOj5yH7evk',[
-      'Create a local Git repository for your Python tool.',
-      'Ignore private files, secrets and your virtual environment.',
-      'Review the staged changes and commit the working version.',
-      'Add a small feature on a branch, test it and merge it locally.',
-      'Write a README with setup instructions, fake sample inputs and expected output.']],
-    [37,'pandas','Clean a dataset','freeCodeCamp.org','gtjxAH8uaP0',[
-      'Load your fictional briefs into a pandas DataFrame and inspect the columns.',
-      'Standardize capitalization and remove duplicate rows.',
-      'Find missing durations and mark them for review instead of guessing values.',
-      'Count requests by format and compare typical durations.',
-      'Export a clean dataset and document each transformation.']],
-    [38,'Machine learning','Train a first model','freeCodeCamp.org','hDKCxebp88A',[
-      'Watch the introductory regression material. Choose a numeric value to predict.',
-      'Load a small practice dataset and identify the features and target.',
-      'Set aside test rows. Calculate a baseline from the training rows.',
-      'Fit a simple regression model and make predictions on the test rows.',
-      'Compare absolute errors with the baseline and describe one limitation.']],
-    [39,'Evaluation','Test on unseen examples','Adrian Dolinay','AQi71s-sRhE',[
-      'Draw the difference between training data and test data.',
-      'Create a repeatable training and validation split using a random seed.',
-      'Check for duplicated examples across splits.',
-      'Compare two model settings on validation data without touching the final test set.',
-      'Record your final test score and show one prediction the model got wrong.']],
-    [40,'Text classification','Sort client requests','Keith Galli','M9Itm95JzL0',[
-      'Label invented requests as product animation, character animation or other.',
-      'Hold out several examples and turn training text into numeric features.',
-      'Fit a simple classifier and use it to label the held-out requests.',
-      'Review mistakes involving short or ambiguous requests.',
-      'Create a manual review option and explain why your sample is too small for real decisions.']],
-    [41,'Language models','Understand tokens and attention','CS50','QAZc9xsQNjQ',[
-      'Watch the language-model overview and split a sample brief into words.',
-      'Compare two sentences with the same words in a different order.',
-      'Explain embeddings using two related animation terms.',
-      'Follow the attention example and mark which words clarify an ambiguous phrase.',
-      'Write a plain-language description of what a language model can get wrong.']],
-    [42,'Semantic search','Search a portfolio by meaning','AI with Noor','QyQwb7ev_x4',[
-      'Write ten descriptions of your samples or fictional animation shots.',
-      'Encode the descriptions with a small local sentence transformer.',
-      'Compare a search phrase with the saved vectors and return the top three.',
-      'Try five paraphrased searches and record whether the right shot appears.',
-      'Build a command-line demo that shows each match and its description.']],
-    [43,'Local AI','Run a local language model','Tech With Tim','UtSSMs6ObqY',[
-      'Check available memory and choose a small local model. If needed, work with saved example responses.',
-      'Ask the model to summarize a fictional animation brief.',
-      'Request a structured response with duration, format and missing details.',
-      'Compare the response against the original and flag invented requirements.',
-      'Save three test prompts and expected answers for your final project.']],
-    [44,'FastAPI','Build a Python service','freeCodeCamp.org','tLKKmouUams',[
-      'Run a local FastAPI app with a simple status route.',
-      'Define the fields required for an animation brief.',
-      'Add a route that accepts a brief and returns missing fields.',
-      'Test valid and incomplete inputs in the local API documentation.',
-      'Write a short example request and expected response for another developer.']],
-    [45,'AI integration','Connect an API to a local model','Tech With Tim','cy6EAp4iNN4',[
-      'Define a response format for a brief summary and proposed follow-up questions.',
-      'Connect your API to a local model or a mock function that returns sample text.',
-      'Validate the model output and handle a missing field.',
-      'Add a timeout and test what happens when the model is unavailable.',
-      'Demonstrate one valid request and one safe failure. Keep all data fictional.']],
-    [46,'Retrieval','Build a portfolio assistant','Tech With Tim','E4l91XKQSgw',[
-      'Choose five approved portfolio descriptions as your reference collection.',
-      'Retrieve the closest descriptions for one customer question.',
-      'Pass only those descriptions into the model with the question.',
-      'Ask for a source title with each recommendation and verify it exists.',
-      'Make the assistant say it has no match when the collection lacks an example.']],
-    [47,'AI evaluation','Check answers against sources','Evidently AI','jckp5R09Afg',[
-      'Write ten questions and record the correct references before running the assistant.',
-      'Score how often the expected reference appears in the first three matches.',
-      'Check each answer for claims missing from the retrieved text.',
-      'Improve one weak instruction and rerun the exact same test questions.',
-      'Save a small results table and note what still requires human judgment.']],
-    [48,'Streamlit','Deliver an AI software demo','Streamlit','d7fnzDQ5qM8',[
-      'Create a local Streamlit screen with a project brief text box.',
-      'Connect the form to the assistant and show the proposed matches.',
-      'Display the source and add a clear empty state for unknown requests.',
-      'Test the demo from a fresh start and record a one-minute walkthrough.',
-      'Package setup instructions, the test report and a demo with fictional data for your portfolio.']]
-  ]},
+  evening:{label:'Evening',title:'AI engineering',icon:'moon',items:engineering.flatMap((project,i)=>
+    project.lessons.map(([video,author,title,practice],j)=>{
+      // Preserve the former 18 groups of five daily task IDs.
+      const base=31+i*3+Math.floor(j/5), part=j%5;
+      return [part?base*100+part:base,project.topic,title,author,video,[practice]];
+    })
+  )},
   earn:{label:'Earn',title:'Client work',icon:'wallet',items:[
     [49,'Motion design','Choose a market for your work','School of Motion','5brpZYU-OzY',[
       'Choose one type of customer, such as a local shop selling bottled products.',
@@ -363,7 +261,13 @@ export const animationTopics=[
 ];
 
 const taskKey=n=>'90da0000-0000-4000-8000-'+String(n).padStart(12,'0');
-export const builds=[
+export const builds=engineering.map(({topic,title,tools,goal,example,practice,videoDay,lessons},i)=>{
+  const day=1+15*i, [video,author]=lessons[videoDay-day];
+  return {day,topic,title,author,tools,goal,example,practice,track:'evening',id:taskKey(99000+day),
+    url:'https://www.youtube.com/watch?v='+video};
+});
+// Earlier coding tutorials stay accessible without marking the new builds complete.
+export const earlierBuilds=[
   [1,'Calculator','Build a Python calculator','Bro Code','yUrYouDQZL8','Python',
     'Read two numbers and an operator. Print the result and handle division by zero.',
     'Turn the calculator into a frame counter. A 5-second animation at 24 fps should give 120 frames.'],
@@ -445,7 +349,7 @@ export const posting=[
     'Draft an ArtStation project page. Name the brief, your role, the tools and one problem you solved.',
     '[Project name] is a personal Blender study in [skill]. I handled [roles]. The biggest challenge was [problem], so I tried [solution].'],
   ['evening',1,'GitHub & LinkedIn','Feature a coding project on LinkedIn','Kushal Vijay','xg3Na72y3FI',
-    'Start with your frame counter or quiz. Give the repository a short description, one screenshot and instructions a new user can follow.',
+    'Start with Quote Studio or Shot Finder. Give the repository a short description, one screenshot and instructions a new user can follow.',
     'Prepare a LinkedIn project link. Check the preview and test the public link while signed out before sharing.',
     'I built [tool] in Python to help [audience] do [task]. Try [example input] and check the result here: [public project link].'],
   ['evening',31,'AI portfolio','Explain a model with real results','Marina Wyss','rQo1vkCe8OE',
@@ -464,13 +368,16 @@ export const posting=[
   day,topic,title,author,goal,practice,caption,track,tools:track==='morning'?'Artwork':'AI engineering',
   id:taskKey((track==='morning'?97000:98000)+day),url:'https://www.youtube.com/watch?v='+video
 }));
-export const projects=[...builds,...portfolio,...posting];
-export const briefForDay=day=>portfolio[Math.floor((day-1)/15)];
+export const projects=[...builds,...portfolio,...posting,...earlierBuilds];
+export const briefForDay=(day,track='morning')=>{
+  const list=track==='morning'?portfolio:track==='evening'?builds:[];
+  return list[Math.floor((day-1)/15)];
+};
 export const library=Object.entries(tracks).flatMap(([track,group])=>
   group.items.flatMap(([key,topic,title,author,video,steps],index)=>
     steps.map((practice,step)=>({
       id:taskKey(step===0?key:key*100+step),track,topic,title,author,practice,step,
-      day:track==='faith'||track==='morning'?index+1:index*5+step+1,
+      day:track==='earn'||track==='life'?index*5+step+1:index+1,
       project:track==='morning'?Math.floor(index/5)+1:index+1,url:'https://www.youtube.com/watch?v='+video
     }))
   )

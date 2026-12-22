@@ -1,7 +1,7 @@
 import {today, offset, monday, distance, inRange, dateObject, id, newPlan, blankDay, totalReceived, validDate,
   expected, weekResults, stages, toggleTask, toCSV, starterPlan, phases, validPlan, maxMoney} from './model.js';
 import {icon} from './icons.js';
-import {tracks,library,addLesson,animationTopics,builds,portfolio,posting,projects,briefForDay} from './lessons.js';
+import {tracks,library,addLesson,animationTopics,builds,earlierBuilds,portfolio,posting,projects,briefForDay} from './lessons.js';
 
 const $ = selector => document.querySelector(selector);
 const header = $('#header'), main = $('#app'), dialog = $('#dialog');
@@ -304,7 +304,7 @@ function studyToday(){
   const lessons=library.filter(l=>l.day===n).map(item=>{
     const group=tracks[item.track];
     return `<a class="study-link" href="#learn/${item.track}/${n}">
-      ${icon(group.icon,21)}<span><small>${group.label} · ${esc(item.track==='morning'?briefForDay(n).title:item.topic)}</small>${esc(item.title)}</span>
+      ${icon(group.icon,21)}<span><small>${group.label} · ${esc(briefForDay(n,item.track)?.title||item.topic)}</small>${esc(item.title)}</span>
       ${icon(lessonTask(item)?.done?'check':'right',18)}</a>`;
   }).join('');
   return `<section class="card daily-study">${heading('play','Free video lessons',`<span class="badge">Day ${n}</span>`)}
@@ -313,22 +313,25 @@ function studyToday(){
 function buildPage(track,uid,link,selected,dayNumber){
   const morning=track==='morning';
   const social=uid==='social'||!!selected?.caption;
-  const list=social?posting.filter(b=>b.track===track):morning?portfolio:builds;
-  const item=selected||(morning&&!social?briefForDay(dayNumber):list.find(b=>!lessonTask(b)?.done))||list[0];
-  const days=item.shots?library.filter(l=>l.track==='morning'&&briefForDay(l.day)===item):[];
-  const returnDay=item.shots&&briefForDay(dayNumber)===item?dayNumber:item.day;
+  const earlier=earlierBuilds.includes(selected);
+  const list=social?posting.filter(b=>b.track===track):earlier?earlierBuilds:morning?portfolio:builds;
+  const current=briefForDay(dayNumber,track);
+  const item=selected||(social?list.find(b=>!lessonTask(b)?.done):current)||list[0];
+  const days=social||earlier?[]:library.filter(l=>l.track===track&&briefForDay(l.day,track)===item);
+  const returnDay=current===item?dayNumber:item.day;
   const task=lessonTask(item),done=list.filter(b=>lessonTask(b)?.done).length;
-  const range=b=>social?'From day '+b.day:'Days '+b.day+'–'+(b.day+14);
-  const title=social?'Social media':'Build a project';
+  const range=b=>earlier?'Optional':social?'From day '+b.day:'Days '+b.day+'–'+(b.day+14);
+  const title=social?'Social media':earlier?'Earlier tutorials':'Build a project';
   const sub=social?'Prepare a post with your own work. Nothing is posted automatically.':
-    morning?'Three product ads and three acting scenes for your Blender portfolio.':'Follow the video on your computer, then try your own version.';
-  const listTitle=social?item.tools:morning?'Blender projects':'Evening projects';
+    earlier?'Your original coding tutorials have separate progress.':
+    morning?'Three product ads and three acting scenes for your Blender portfolio.':'Six tools for an animation studio. Build one over 15 evenings.';
+  const listTitle=social?item.tools:earlier?'Coding tutorials':morning?'Blender projects':'Evening projects';
   const note=social?'Replace the example wording with your own results. Keep private files, client details and credentials out of screenshots.':
     morning?'Use assets and audio you have permission to share. Label personal ads as concept work and credit any models, rigs or music you used.':
     'Use sample files and fictional client details. The final projects run models locally and may need extra memory and disk space.';
   const optionLinks=social?['morning','evening'].map(t=>`<a href="${link('social',t)}" ${track===t?'aria-current="page"':''}>${t==='morning'?'Artwork':'AI engineering'}</a>`).join(''):
     morning?`<a href="${link('headphones')}" ${item.day<46?'aria-current="true"':''}>Product ads</a><a href="${link('acting')}" ${item.day>=46?'aria-current="true"':''}>Character acting</a>`:'';
-  return pageTitle(title,sub,`<a class="link" href="${link(item.shots?returnDay:'')}">← ${tracks[track].label} lessons</a>`)+`
+  return pageTitle(title,sub,`<a class="link" href="${link(days.length?returnDay:'')}">← ${tracks[track].label} lessons</a>`)+`
     ${optionLinks?`<div class="animation-topics">${optionLinks}</div>`:''}
     <div class="grid learning">
       <section class="card featured">
@@ -339,10 +342,11 @@ function buildPage(track,uid,link,selected,dayNumber){
           <small>${range(item)} · ${esc(item.tools)}</small>
           <h2>${esc(item.title)}</h2><p>${esc(item.author)} · YouTube</p>
           <div class="exercise"><b>${social?'Plan the post':morning?'Creative brief':'Build along'}</b><p>${esc(item.goal)}</p>
+          ${item.example?`<details class="shot-plan"><summary>Try a sample input</summary><p>${esc(item.example)}</p></details>`:''}
           ${item.shots?`<details class="shot-plan"><summary>Shot plan · 3 beats</summary>${item.shots.map(s=>`<p>${esc(s)}</p>`).join('')}</details>`:''}
-          <br><b>${social?'Before sharing':morning?'Portfolio delivery':'Make it yours'}</b><p>${esc(item.practice)}</p></div>
+          <br><b>${social?'Before sharing':days.length?'Portfolio delivery':'Make it yours'}</b><p>${esc(item.practice)}</p></div>
           <div class="video-actions">
-            <a class="primary" href="${item.url}" target="_blank" rel="noopener noreferrer">${item.shots?'Project video':'Watch video'} ${icon('upRight',18)}</a>
+            <a class="primary" href="${item.url}" target="_blank" rel="noopener noreferrer">${days.length?'Project video':'Watch video'} ${icon('upRight',18)}</a>
             ${task?button('edit-task',icon('calendar',17)+dateLabel(task.date),'outline',item.id,'Edit project task'):
               button('schedule-lesson',icon('plus',18)+'Add to Today','soft',item.id)}
           </div>
@@ -354,6 +358,7 @@ function buildPage(track,uid,link,selected,dayNumber){
             ${days.map(d=>`<a class="study-link" href="${link(d.day)}" ${d.day===returnDay?'aria-current="date"':''}><span><small>Day ${d.day}</small>${esc(d.title)}</span>${icon(lessonTask(d)?.done?'check':'play',18)}</a>`).join('')}</details>`:''}
           ${social?`<div class="extra-videos"><b>Caption idea</b><p class="caption-text">${esc(item.caption)}</p>
             ${button('copy-caption','Copy caption','link',item.id)}</div>`:''}
+          ${earlier?`<a class="study-link" href="${link('build')}">Current portfolio projects ${icon('right',18)}</a>`:''}
           <a class="study-link project-route" href="${link(social?'build':'social')}">${icon(social?'play':'book',19)}<span>${social?'Build a project':morning?'Share your artwork':'Share your AI projects'}</span>${icon('right',18)}</a>
         </div>
       </section>
@@ -363,6 +368,7 @@ function buildPage(track,uid,link,selected,dayNumber){
         ${list.map((b,i)=>`<a class="study-link" href="${link(b.slug||b.id)}" ${b===item?'aria-current="true"':''}>
           <span class="num">${lessonTask(b)?.done?icon('check',16):i+1}</span>
           <span><small>${range(b)} · ${esc(b.topic)}</small>${esc(b.title)}</span>${icon('right',18)}</a>`).join('')}
+        ${!morning&&!social&&!earlier?`<a class="link" href="${link(earlierBuilds[0].id)}">Earlier tutorials ${icon('right',18)}</a>`:''}
       </section>
     </div><p class="video-note">${note}</p>`;
 }
@@ -388,7 +394,7 @@ function learnPage(){
     const selected=projects.find(b=>b.track===track&&(b.id===uid||b.slug===uid));
     if(uid==='build'||uid==='social'||selected)return buildPage(track,uid,link,selected,courseDay);
   }
-  const brief=track==='morning'?briefForDay(item.day):null;
+  const brief=briefForDay(item.day,track);
   const focus=track==='morning' && animationTopics.find(t=>t.projects.includes(item.project));
   const shortcuts=track==='morning'?`<div class="animation-topics">${animationTopics.map(t=>
     `<a href="${link(t.day)}" ${focus===t?'aria-current="true"':''}>${t.name} ${icon('right',15)}</a>`).join('')}</div>`:'';
@@ -403,7 +409,7 @@ function learnPage(){
   </div>`;
   const tabs=Object.entries(tracks).map(([k,g])=>`<a href="${link(item.day,k)}" ${k===track?'aria-current="page"':''}>
     ${icon(g.icon,21)}<span>${g.label}<small>${g.title}</small></span></a>`).join('');
-  const subtitle=faith?'One sermon a day on faith, work and wealth.':brief?'90 Blender videos · 6 portfolio projects':'Five days per video. A new exercise daily.';
+  const subtitle=faith?'One sermon a day on faith, work and wealth.':brief?`90 ${track==='morning'?'Blender':'AI engineering'} videos · 6 portfolio projects`:'Five days per video. A new exercise daily.';
   return pageTitle('Free video lessons',subtitle+(calendar&&start!==plan.start?`<small>Reminder schedule from ${fullDate(start)} · <a class="link" href="#learn/${track}">Use plan dates</a></small>`:''),picker)
     +`<div class="study-tabs" aria-label="Learning sections">${tabs}</div>
     ${hasProjects?`<div class="animation-topics project-links">
@@ -436,7 +442,7 @@ function learnPage(){
       <section class="card playlist">
         ${heading(group.icon,group.title,`<span class="badge">${done}/90</span>`)}
         ${meter(done,90,'Daily exercises completed')}
-        ${brief?portfolio.map((b,i)=>{
+        ${brief?(track==='morning'?portfolio:builds).map((b,i)=>{
           const span=videos.slice(b.day-1,b.day+14);
           const next=span.find(l=>!lessonTask(l)?.done);
           const completed=span.filter(l=>lessonTask(l)?.done).length;
@@ -761,10 +767,10 @@ async function handle(act,v) {
     const item=find(library,v)||find(projects,v);
     const finish=act==='finish-lesson';
     const reopen=lessonTask(item)?.done;
-    if(item.shots){
+    if(item.shots||item.example){
       const parts=location.hash.split('/');
       const i=parts[2]?.startsWith('from-')?3:2;
-      parts[i]=item.slug;
+      parts[i]=item.slug||item.id;
       history.replaceState(null,'',parts.join('/'));
     }
     else if(find(projects,v)) history.replaceState(null,'',location.hash.replace(/[^/]+$/,item.id));
